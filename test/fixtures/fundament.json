@@ -1,0 +1,17 @@
+{
+  "konta": ["A", "B", "C"],
+  "listy": [
+    {
+      "id": "lista-ab",
+      "wlasciciel": "A",
+      "uczestnicy": ["A", "B"],
+      "kategorie": [{ "nazwa": "Warzywa", "produkty": ["Marchew"] }]
+    },
+    {
+      "id": "lista-c",
+      "wlasciciel": "C",
+      "uczestnicy": ["C"],
+      "kategorie": [{ "nazwa": "Pieczywo", "produkty": ["Chleb"] }]
+    }
+  ]
+}
