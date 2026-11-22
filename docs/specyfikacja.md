@@ -34,7 +34,7 @@ Wszystkie dane są zwykłe, chyba że oznaczono inaczej; treść wpisywana przez
 | Produkt: nazwa, kategoria, kolejność, wybranie, ilość, jednostka szt./kg, stan w koszyku | użytkownik; uczestnicy listy | planowanie i realizacja zakupów |
 | Kopia historyczna: lista źródłowa, data zakupów, kategoria ostatnia lub zapisana na życzenie, kopia kategorii i produktów | aplikacja zapisuje na polecenie lub przy zakończeniu; uczestnicy listy | ponowne wykorzystanie zakupów |
 
-Historia jest kopią; jej wczytanie nie zmienia zapisanej kopii. Nazwy historii odpowiadają datom zakupów. Obsługa identycznych dat: Q5. Żadne pole nie jest przekazywane do AI. Usuwanie danych: Q4.
+Historia jest kopią; jej wczytanie nie zmienia zapisanej kopii. Nazwy historii zawierają datę i numer kolejny według DEC-21. Żadne pole nie jest przekazywane do AI. Usuwanie danych: Q4.
 
 ## 7. Ochrona danych i bezpieczeństwo
 Poziom P1: konta i prywatne treści. Użytkownik powinien otrzymać informację o danych i sposobie usunięcia konta; jej treść i procedura zależą od Q4 oraz dostawcy. Usługi i ich region UE oraz aktualne warunki należy sprawdzić przed prawdziwymi danymi.
@@ -59,19 +59,34 @@ F00 fundament; F01 konto; F02 lista domyślna; F03 produkty i jednostki; F04 zak
 ## 11. Decyzje i założenia
 - DEC-1: 14 dni; kilka osób na wspólnej liście, każda z kontem.
 - DEC-2: każdy uczestnik edytuje i zaprasza; właściciel odbiera dostęp.
-- DEC-3: własna albo przykładowa lista domyślna; wczytanie historii zastępuje aktualną po ostrzeżeniu.
+- DEC-3: własna albo przykładowa lista domyślna; wczytanie historii tworzy prywatną kopię zgodnie z DEC-16.
 - DEC-4: ostatnia lista zapisuje się przy zakończeniu zakupów; do pięciu dodatkowych kopii na życzenie, z potwierdzeniem zastąpienia najstarszej przy limicie; historia jest wspólna.
 - DEC-5: po wczytaniu produkty są wybrane zgodnie z kopią, ale żaden nie jest w koszyku; kategorie i produkty wewnątrz nich można przestawiać.
 - DEC-6: po sprawdzeniu brakujące produkty są na górze w kategoriach i wyróżnione, a produkty w koszyku poniżej w kategoriach.
 - DEC-7: dołączanie zdjęć produktów z aparatu telefonu lub galerii należy do nice-to-have (decyzja właścicielki, 22.11.2026).
+- DEC-8: zakupy można zakończyć z brakującymi produktami; przed zakończeniem aplikacja pokazuje ostrzeżenie o brakach (decyzja właścicielki, 22.11.2026).
+- DEC-9: logowanie jest dostępne przez adres e-mail i hasło oraz przez konto Google (decyzja właścicielki, 22.11.2026).
+- DEC-10: uczestników można zapraszać przez adres e-mail lub link do zaproszenia (decyzja właścicielki, 22.11.2026).
+- DEC-11: zaproszenie nie ma ustalonego terminu ważności; pozostaje ważne do wykorzystania lub cofnięcia (decyzja właścicielki, 22.11.2026).
+- DEC-12: niewykorzystane zaproszenie może cofnąć właściciel listy albo osoba, która je utworzyła (decyzja właścicielki, 22.11.2026).
+- DEC-13: uczestnicy wspólnej listy widzą nawzajem tylko swoje nazwy wyświetlane, bez adresów e-mail (decyzja właścicielki, 22.11.2026).
+- DEC-14: po zakończeniu zakupów produkty pozostają na bieżącej liście, a ich oznaczenia „w koszyku” zostają usunięte (decyzja właścicielki, 22.11.2026).
+- DEC-15: po zalogowaniu aplikacja otwiera listę wskazaną przez użytkownika jako domyślna (decyzja właścicielki, 22.11.2026).
+- DEC-16: wczytanie historii tworzy prywatną kopię do edycji przez osobę, która ją wczytała; nie zmienia bieżącej listy pozostałych uczestników (decyzja właścicielki, 22.11.2026; zmienia wcześniejsze założenie DEC-3 o zastąpieniu listy).
+- DEC-17: przy usuwaniu konta właściciela własność listy automatycznie przechodzi na uczestnika, który najwcześniej do niej dołączył; jeśli nie ma innych uczestników, lista i jej historia są usuwane razem z kontem (decyzja właścicielki, 22.11.2026).
+- DEC-18: usunięcie konta obejmuje jego dane, w tym nazwę wyświetlaną i dane logowania, z uwzględnieniem wymagań wybranej usługi (decyzja właścicielki, 22.11.2026).
+- DEC-19: ilość produktu w sztukach jest dodatnią liczbą całkowitą od 1 do 999 (decyzja właścicielki, 22.11.2026).
+- DEC-20: ilość produktu w kilogramach wynosi od 0,01 do 999,99 kg, z dokładnością do 0,01 kg (decyzja właścicielki, 22.11.2026).
+- DEC-21: nazwa historii ma format daty i numeru, np. `22.11.26-01`; numeracja zaczyna się od 01 każdego dnia (decyzja właścicielki, 22.11.2026).
+- DEC-22: przy konflikcie jednoczesnej edycji tego samego produktu druga osoba otrzymuje ostrzeżenie i decyduje, czy nadpisać nowszą zmianę (decyzja właścicielki, 22.11.2026).
 - A1: sztuki dodatnie całkowite; kilogramy dopuszczają ułamki, np. 0,5. A2: kolejność wspólna. A3: historia jest niezmienną kopią przy edycji wczytanej listy. A4: błąd zapisu zachowuje wpisy i nie pokazuje sukcesu. A5: dostęp po zalogowaniu i zaproszeniu. A1–A5 zaakceptowane przez właściciela 15.11.2026.
 
 ## 12. Pytania otwarte i ryzyka
-- Q1 (F04, F06): co dokładnie oznacza zakończenie zakupów i czy można je wykonać z brakującymi produktami?
-- Q2 (F01, F05): sposób zapraszania, identyfikowania uczestników i logowania; czas życia i cofanie zaproszeń.
-- Q3 (F02, F05, F06): jak użytkownik wybiera listę domyślną przy udziale w kilku listach oraz czy wczytanie zastępuje listę wspólną wszystkim uczestnikom?
-- Q4 (F01, F05): usunięcie konta właściciela, przekazanie własności i usuwanie danych; procedura przed prawdziwymi danymi.
-- Q5 (F03, F06): zakres ilości kg i szt., precyzja kg, zasady nazw przy tej samej dacie i jednoczesnych zmian kilku osób.
+- Q1 (F04, F06): zakończenie zakupów z brakami, ostrzeżenie i stan bieżącej listy po zakończeniu rozstrzygnięto w DEC-8 i DEC-14; zapis ostatniej listy określa DEC-4.
+- Q2 (F01, F05): sposoby logowania i zapraszania, ważność i cofanie zaproszeń oraz widoczność uczestników rozstrzygnięto w DEC-9–DEC-13.
+- Q3 (F02, F05, F06): wybór listy domyślnej i wczytanie historii rozstrzygnięto w DEC-15 i DEC-16.
+- Q4 (F01, F05): decyzje o usunięciu konta, przekazaniu własności i usunięciu danych zapisano w DEC-17 i DEC-18; procedurę oraz warunki usług należy sprawdzić przed prawdziwymi danymi.
+- Q5 (F03, F06): zakresy ilości, nazwy historii i konflikt jednoczesnej edycji tego samego produktu rozstrzygnięto w DEC-19–DEC-22.
 - R1: zakres może nie zmieścić się w 14 dniach. R2: brak testów z użytkownikami. R3: wspólna edycja może powodować konflikty lub utratę zmian, dopóki Q5 nie zostanie rozstrzygnięte. R4: produktowe potrzeby i dane dostępowe mogą zwiększyć zakres ochrony danych.
 
 ## 13. Jak budować z tą specyfikacją

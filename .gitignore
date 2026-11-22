@@ -9,6 +9,9 @@ $RECYCLE.BIN/
 *.swp
 *.swo
 
+# Zależności projektu
+node_modules/
+
 # Temporary files
 *.tmp
 *.bak
