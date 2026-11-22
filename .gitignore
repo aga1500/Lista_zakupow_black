@@ -1,0 +1,20 @@
+# Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Editor settings
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Temporary files
+*.tmp
+*.bak
+*~
+
+# Prompty
+[[]NOWY] prompt-systemowy-trail-code-M2-02-v1.3*
+prompt-systemowy-bazowej-specyfikacji-M2-01*
+prompt-systemowy-prototyp-html-M1-02*
