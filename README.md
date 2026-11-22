@@ -2,6 +2,10 @@
 
 Obecnie repozytorium zawiera prototyp i fikcyjne dane testowe. Nie ma jeszcze aplikacji z logowaniem, bazą ani wdrożenia. Nie używaj prototypu do przechowywania prawdziwych danych.
 
+## Dokumentacja
+
+Wnioski z pracy z agentem: `.trail/learnings/` (Trail-code).
+
 ## Kontrole lokalne
 
 Zainstaluj Node.js z obsługą wbudowanego modułu `node:test` oraz Git. W katalogu projektu uruchom:

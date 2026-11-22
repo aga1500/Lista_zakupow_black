@@ -46,4 +46,4 @@ Właścicielka zaakceptowała zapisane decyzje Q1–Q5 i proponowany plan 22.11.
 
 ## Wnioski
 
-Instalacja Trail-code dwukrotnie zakończyła się błędem weryfikacji certyfikatu npm (`UNABLE_TO_VERIFY_LEAF_SIGNATURE`). Do czasu rozwiązania problemu wnioski z pracy zapisujemy w tej sekcji.
+Wnioski prowadzimy w `.trail/learnings/` (Trail-code).
