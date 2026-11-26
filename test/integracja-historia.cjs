@@ -1,8 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, randomBytes } = require('node:crypto');
 const { createClient } = require('@supabase/supabase-js');
 const { konfiguracjaTestowa } = require('../src/konfiguracja.cjs');
+const utworzZaproszenie = (klient, lista) => klient.rpc('utworz_zaproszenie', { wybrana_lista: lista, kod_wejscie: randomBytes(32).toString('hex') });
 
 test('historia, limit, dostęp, prywatna kopia i zakończenie zakupów', async () => {
   const { url, kluczPubliczny } = konfiguracjaTestowa(process.env);
@@ -15,7 +16,7 @@ test('historia, limit, dostęp, prywatna kopia i zakończenie zakupów', async (
   }
   const utworzona = await a.rpc('utworz_liste_domyslna', { kategorie_wejscie: [{ nazwa: 'Kategoria', produkty: ['Produkt A', 'Produkt B'] }] });
   assert.ok(!utworzona.error); const lista = utworzona.data;
-  const zaproszenie = await a.rpc('utworz_zaproszenie', { wybrana_lista: lista });
+  const zaproszenie = await utworzZaproszenie(a, lista);
   assert.ok(!(await b.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zaproszenie.data })).error);
   const kategorie = await a.from('kategorie').select('produkty(id,nazwa)').eq('lista_id', lista).single();
   const [p, q] = kategorie.data.produkty;

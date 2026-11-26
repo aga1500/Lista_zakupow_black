@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 type Uczestnik = { uzytkownik: string; nazwa: string; wlasciciel: boolean };
@@ -10,7 +10,9 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
   const [uczestnicy, ustawUczestnikow] = useState<Uczestnik[]>([]);
   const [zaproszenia, ustawZaproszenia] = useState<Zaproszenie[]>([]);
   const [link, ustawLink] = useState('');
+  const kodZaproszenia = useRef<string | null>(null);
   const [email, ustawEmail] = useState('');
+  const [bladWysylki, ustawBladWysylki] = useState(false);
   const [blad, ustawBlad] = useState('');
   const [komunikat, ustawKomunikat] = useState('');
   const [trwa, ustawTrwa] = useState(false);
@@ -33,6 +35,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
 
   async function wykonaj(akcja: 'profil' | 'utworz' | 'cofnij' | 'odbierz', id?: string) {
     ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
+    if (akcja === 'utworz') ustawLink('');
     try {
       if (akcja === 'profil') {
         if (!nazwa.trim()) { ustawBlad('Wpisz nazwę wyświetlaną.'); return; }
@@ -40,9 +43,13 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
         if (error) throw error;
         ustawKomunikat('Nazwa została zapisana.');
       } else if (akcja === 'utworz') {
-        const { data, error } = await klient.rpc('utworz_zaproszenie', { wybrana_lista: listaId });
+        if (!kodZaproszenia.current) {
+          kodZaproszenia.current = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+        }
+        const { data, error } = await klient.rpc('utworz_zaproszenie', { wybrana_lista: listaId, kod_wejscie: kodZaproszenia.current });
         if (error || !data) throw error ?? new Error();
         ustawLink(`${window.location.origin}${window.location.pathname}#zaproszenie=${encodeURIComponent(data)}`);
+        kodZaproszenia.current = null;
         ustawKomunikat('Zaproszenie utworzono. Przekaż link wybranej osobie.');
       } else {
         const wynik = akcja === 'cofnij'
@@ -52,11 +59,11 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
         ustawKomunikat(akcja === 'cofnij' ? 'Zaproszenie zostało cofnięte.' : 'Dostęp został odebrany.');
       }
       ustawWersje(v => v + 1);
-    } catch { ustawBlad('Nie udało się wykonać operacji. Spróbuj ponownie.'); }
+    } catch { ustawBlad(akcja === 'utworz' ? 'Nie udało się potwierdzić utworzenia zaproszenia. Spróbuj ponownie.' : 'Nie udało się wykonać operacji. Spróbuj ponownie.'); }
     finally { ustawTrwa(false); }
   }
   async function wyslijEmail(event: React.FormEvent) {
-    event.preventDefault(); ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
+    event.preventDefault(); ustawTrwa(true); ustawBlad(''); ustawKomunikat(''); ustawBladWysylki(false);
     try {
       if (import.meta.env.DEV && !/^[a-z0-9][a-z0-9._+-]{0,63}@example\.test$/i.test(email.trim())) {
         ustawBlad('Podaj fikcyjny adres w domenie example.test.'); return;
@@ -69,7 +76,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       });
       if (!wynik.ok) throw new Error();
       ustawEmail(''); ustawKomunikat(import.meta.env.DEV ? 'Zaproszenie przekazano do lokalnej poczty testowej.' : 'Zaproszenie przekazano do wysłania.'); ustawWersje(v => v + 1);
-    } catch { ustawBlad('Nie udało się potwierdzić wysyłki. Sprawdź aktywne zaproszenia i spróbuj ponownie.'); }
+    } catch { ustawBlad('Nie udało się potwierdzić wysyłki. Sprawdź aktywne zaproszenia i spróbuj ponownie.'); ustawBladWysylki(true); }
     finally { ustawTrwa(false); }
   }
   const wlasciciel = uczestnicy.some(u => u.uzytkownik === konto && u.wlasciciel);
@@ -91,6 +98,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
     {zaproszenia.length > 0 && <><h3>Aktywne zaproszenia</h3><ul>{zaproszenia.map(z => <li key={z.id}>Zaproszenie ({new Date(z.utworzone).toLocaleDateString('pl-PL')}){' '}
       <button type="button" disabled={trwa} onClick={() => void wykonaj('cofnij', z.id)}>Cofnij zaproszenie</button>
     </li>)}</ul></>}
+    {bladWysylki && <button type="button" disabled={trwa} onClick={() => ustawWersje(v => v + 1)}>Odśwież aktywne zaproszenia</button>}
     {blad && <p role="alert">{blad}</p>}{komunikat && <p role="status">{komunikat}</p>}
   </section>;
 }

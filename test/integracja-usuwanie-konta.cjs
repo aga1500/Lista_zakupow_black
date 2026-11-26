@@ -1,9 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, randomBytes } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { createClient } = require('@supabase/supabase-js');
 const { konfiguracjaTestowa } = require('../src/konfiguracja.cjs');
+const utworzZaproszenie = (klient, lista) => klient.rpc('utworz_zaproszenie', { wybrana_lista: lista, kod_wejscie: randomBytes(32).toString('hex') });
 
 test('usunięcie konta przekazuje wspólną listę i usuwa prywatną wraz z historią', async () => {
   const { url, kluczPubliczny } = konfiguracjaTestowa(process.env);
@@ -18,7 +19,7 @@ test('usunięcie konta przekazuje wspólną listę i usuwa prywatną wraz z hist
   const wspolna = await a.rpc('utworz_liste_domyslna', { kategorie_wejscie: [{ nazwa: 'Test', produkty: ['Produkt'] }] });
   assert.ok(!wspolna.error);
   for (const klient of [b, c]) {
-    const zap = await a.rpc('utworz_zaproszenie', { wybrana_lista: wspolna.data });
+    const zap = await utworzZaproszenie(a, wspolna.data);
     assert.ok(!(await klient.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zap.data })).error);
   }
   assert.ok(!(await a.rpc('zapisz_kopie_historii', { wybrana_lista: wspolna.data })).error);

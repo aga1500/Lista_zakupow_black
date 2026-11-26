@@ -1,8 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, randomBytes } = require('node:crypto');
 const { createClient } = require('@supabase/supabase-js');
 const { konfiguracjaTestowa } = require('../src/konfiguracja.cjs');
+const utworzZaproszenie = (klient, lista) => klient.rpc('utworz_zaproszenie', { wybrana_lista: lista, kod_wejscie: randomBytes(32).toString('hex') });
 
 test('kolejność wspólna, konflikty, uprawnienia i niezmienność historii', async () => {
   const { url, kluczPubliczny } = konfiguracjaTestowa(process.env);
@@ -15,7 +16,7 @@ test('kolejność wspólna, konflikty, uprawnienia i niezmienność historii', a
   }
   const lista = await a.rpc('utworz_liste_domyslna', { kategorie_wejscie: [{ nazwa: 'A', produkty: ['A1', 'A2'] }, { nazwa: 'B', produkty: ['B1', 'B2'] }] });
   assert.ok(!lista.error);
-  const zaproszenie = await a.rpc('utworz_zaproszenie', { wybrana_lista: lista.data });
+  const zaproszenie = await utworzZaproszenie(a, lista.data);
   assert.ok(!(await b.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zaproszenie.data })).error);
   const odczyt = async klient => {
     const wynik = await klient.from('kategorie').select('id,kolejnosc,wersja_kolejnosci,produkty(id,kolejnosc)').eq('lista_id', lista.data).order('kolejnosc');
