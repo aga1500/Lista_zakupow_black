@@ -79,6 +79,11 @@ F00 fundament; F01 konto; F02 lista domyślna; F03 produkty i jednostki; F04 zak
 - DEC-20: ilość produktu w kilogramach wynosi od 0,01 do 999,99 kg, z dokładnością do 0,01 kg (decyzja właścicielki, 22.11.2026).
 - DEC-21: nazwa historii ma format daty i numeru, np. `22.11.26-01`; numeracja zaczyna się od 01 każdego dnia (decyzja właścicielki, 22.11.2026).
 - DEC-22: przy konflikcie jednoczesnej edycji tego samego produktu druga osoba otrzymuje ostrzeżenie i decyduje, czy nadpisać nowszą zmianę (decyzja właścicielki, 22.11.2026).
+- DEC-23: przy zmianie jednostki produktu liczba pozostaje bez zmian, jeśli jest poprawna w nowej jednostce; w przeciwnym razie użytkownik podaje poprawną ilość przed zapisem (decyzja właścicielki, 22.11.2026).
+- DEC-24: usunięcie produktu z wyboru usuwa jego oznaczenie „w koszyku”; po ponownym wybraniu produkt jest poza koszykiem (decyzja właścicielki, 22.11.2026).
+- DEC-25: odebranie uczestnikowi dostępu automatycznie cofa niewykorzystane zaproszenia utworzone przez tego uczestnika do tej listy (decyzja właścicielki, 22.11.2026).
+- DEC-26: dzienna numeracja nazw historii jest liczona osobno dla każdej listy według czasu polskiego (decyzja właścicielki, 22.11.2026).
+- DEC-27: przy konflikcie jednoczesnego przestawiania tych samych kategorii albo produktów druga osoba otrzymuje ostrzeżenie i decyduje, czy nadpisać nowszą kolejność (decyzja właścicielki, 22.11.2026).
 - A1: sztuki dodatnie całkowite; kilogramy dopuszczają ułamki, np. 0,5. A2: kolejność wspólna. A3: historia jest niezmienną kopią przy edycji wczytanej listy. A4: błąd zapisu zachowuje wpisy i nie pokazuje sukcesu. A5: dostęp po zalogowaniu i zaproszeniu. A1–A5 zaakceptowane przez właściciela 15.11.2026.
 
 ## 12. Pytania otwarte i ryzyka
@@ -86,7 +91,7 @@ F00 fundament; F01 konto; F02 lista domyślna; F03 produkty i jednostki; F04 zak
 - Q2 (F01, F05): sposoby logowania i zapraszania, ważność i cofanie zaproszeń oraz widoczność uczestników rozstrzygnięto w DEC-9–DEC-13.
 - Q3 (F02, F05, F06): wybór listy domyślnej i wczytanie historii rozstrzygnięto w DEC-15 i DEC-16.
 - Q4 (F01, F05): decyzje o usunięciu konta, przekazaniu własności i usunięciu danych zapisano w DEC-17 i DEC-18; procedurę oraz warunki usług należy sprawdzić przed prawdziwymi danymi.
-- Q5 (F03, F06): zakresy ilości, nazwy historii i konflikt jednoczesnej edycji tego samego produktu rozstrzygnięto w DEC-19–DEC-22.
+- Q5 (F03, F06): zakresy ilości, nazwy historii, konflikt jednoczesnej edycji produktu i zmianę jednostki rozstrzygnięto w DEC-19–DEC-23.
 - R1: zakres może nie zmieścić się w 14 dniach. R2: brak testów z użytkownikami. R3: wspólna edycja może powodować konflikty lub utratę zmian, dopóki Q5 nie zostanie rozstrzygnięte. R4: produktowe potrzeby i dane dostępowe mogą zwiększyć zakres ochrony danych.
 
 ## 13. Jak budować z tą specyfikacją

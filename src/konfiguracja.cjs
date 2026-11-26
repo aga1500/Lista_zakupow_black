@@ -21,6 +21,12 @@ function konfiguracjaTestowa(srodowisko) {
       url.username || url.password) {
     throw new Error('Ustawienie SUPABASE_URL musi wskazywać lokalny serwer testowy.');
   }
+  const klucz = srodowisko.SUPABASE_PUBLISHABLE_KEY;
+  let publiczny = klucz.startsWith('sb_publishable_');
+  if (!publiczny && klucz.split('.').length === 3) {
+    try { publiczny = JSON.parse(Buffer.from(klucz.split('.')[1], 'base64url').toString()).role === 'anon'; } catch { /* odrzuć niepoprawny klucz */ }
+  }
+  if (!publiczny) throw new Error('Ustawienie SUPABASE_PUBLISHABLE_KEY musi być kluczem publicznym.');
   return { url: url.href, kluczPubliczny: srodowisko.SUPABASE_PUBLISHABLE_KEY };
 }
 

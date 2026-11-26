@@ -1,11 +1,11 @@
 # F02 · Lista domyślna
-**Status:** zablokowana Q3 · **Priorytet:** MVP-1 · **Złożoność:** wysoka → Wysoki, bo tworzy prywatne dane i reguły ich dostępu. **Zależy od:** F01 · **Źródło:** DEC-3, prototyp.
+**Status:** częściowo zrealizowana — do dalszej weryfikacji · **Priorytet:** MVP-1 · **Złożoność:** wysoka → Wysoki, bo tworzy prywatne dane i reguły ich dostępu. **Zależy od:** F01 · **Źródło:** DEC-3, DEC-15, prototyp.
 
 ## Do przeczytania
 `AGENTS.md`; specyfikacja sekcje 4–7, 11–12; plan F02.
 
 ## Cel i zachowanie
-Przy pierwszym uruchomieniu użytkownik tworzy własną listę produktów i kategorii albo wybiera listę przykładową twórcy. Jego lista domyślna otwiera się przy kolejnych uruchomieniach. Obsługa wielu list i wybór domyślnej: Q3. Przykładowe kategorie i produkty pochodzą z prototypu, jeśli właściciel nie zmieni ich później.
+Przy pierwszym uruchomieniu użytkownik tworzy własną listę produktów i kategorii albo wybiera listę przykładową twórcy. Lista wskazana przez użytkownika jako domyślna otwiera się po zalogowaniu (DEC-15). Przykładowe kategorie i produkty pochodzą z prototypu, jeśli właściciel nie zmieni ich później.
 
 ## Kryteria akceptacji
 - F02-KA1 [ręcznie]: nowe konto widzi obie możliwości rozpoczęcia.

@@ -1,0 +1,51 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { execFileSync } = require('node:child_process');
+const { createClient } = require('@supabase/supabase-js');
+const { konfiguracjaTestowa } = require('../src/konfiguracja.cjs');
+
+test('usunięcie konta przekazuje wspólną listę i usuwa prywatną wraz z historią', async () => {
+  const { url, kluczPubliczny } = konfiguracjaTestowa(process.env);
+  assert.equal(new URL(url).port, '54321', 'Ten test wymaga lokalnego stosu Lista_zakupow_black na porcie 54321: kontrola bazy używa jego kontenera.');
+  const nowy = () => createClient(url, kluczPubliczny, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const a = nowy(), b = nowy(), c = nowy(), anonim = nowy(); const haslo = `Test-${randomUUID()}-aA1!`;
+  const konta = [];
+  for (const klient of [a, b, c]) {
+    const wynik = await klient.auth.signUp({ email: `test-${randomUUID()}@example.com`, password: haslo });
+    assert.ok(!wynik.error && wynik.data.session); konta.push(wynik.data.user.id);
+  }
+  const wspolna = await a.rpc('utworz_liste_domyslna', { kategorie_wejscie: [{ nazwa: 'Test', produkty: ['Produkt'] }] });
+  assert.ok(!wspolna.error);
+  for (const klient of [b, c]) {
+    const zap = await a.rpc('utworz_zaproszenie', { wybrana_lista: wspolna.data });
+    assert.ok(!(await klient.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zap.data })).error);
+  }
+  assert.ok(!(await a.rpc('zapisz_kopie_historii', { wybrana_lista: wspolna.data })).error);
+  const przedHistoria = await b.from('historia_list').select('dane').eq('lista_id', wspolna.data).single();
+  assert.ok(!przedHistoria.error);
+  const prywatna = await a.from('listy').insert({ wlasciciel: konta[0] }).select('id').single();
+  assert.ok(!prywatna.error);
+  const katPrywatna = await a.from('kategorie').insert({ lista_id: prywatna.data.id, nazwa: 'Test' }).select('id').single();
+  assert.ok(!katPrywatna.error);
+  assert.ok(!(await a.from('produkty').insert({ kategoria_id: katPrywatna.data.id, nazwa: 'Produkt prywatny' })).error);
+  assert.ok(!(await a.rpc('zapisz_kopie_historii', { wybrana_lista: prywatna.data.id })).error);
+  assert.ok((await anonim.rpc('usun_wlasne_konto')).error);
+  const usunieto = await a.rpc('usun_wlasne_konto');
+  assert.ok(!usunieto.error && usunieto.data, `Usunięcie fikcyjnego konta nie powiodło się (kod: ${usunieto.error?.code ?? 'brak'}).`);
+  const dostep = await b.from('listy').select('wlasciciel').eq('id', wspolna.data).single();
+  assert.ok(!dostep.error && dostep.data.wlasciciel === konta[1], 'Własność powinna przejść na najwcześniejszego uczestnika.');
+  assert.equal((await b.from('historia_list').select('id').eq('lista_id', wspolna.data)).data.length, 1);
+  const poHistoria = await b.from('historia_list').select('dane').eq('lista_id', wspolna.data).single();
+  assert.ok(JSON.stringify(przedHistoria.data.dane) === JSON.stringify(poHistoria.data.dane), 'Przekazanie listy nie powinno zmieniać historii.');
+  assert.equal((await c.from('listy').select('id').eq('id', wspolna.data)).data.length, 1);
+  assert.match(prywatna.data.id, /^[a-f0-9-]{36}$/);
+  const pozostale = execFileSync('docker', ['exec', 'supabase_db_Lista_zakupow_black', 'psql', '-U', 'postgres', '-d', 'postgres', '-Atc', `select (select count(*) from public.listy where id = '${prywatna.data.id}') + (select count(*) from public.historia_list where lista_id = '${prywatna.data.id}')`], { encoding: 'utf8' }).trim();
+  assert.equal(pozostale, '0', 'Prywatna lista powinna zostać usunięta.');
+  assert.equal((await a.from('listy').select('id').eq('id', wspolna.data)).data.length, 0);
+  assert.equal((await b.rpc('odbierz_dostep', { wybrana_lista: wspolna.data, uczestnik: konta[2] })).data, true);
+  assert.equal((await c.from('listy').select('id').eq('id', wspolna.data)).data.length, 0);
+  assert.ok(!(await a.rpc('usun_wlasne_konto')).data);
+  assert.ok((await a.auth.getUser()).error);
+  for (const klient of [b, c]) await klient.auth.signOut({ scope: 'local' });
+});

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { konfiguracjaTestowa } = require('../src/konfiguracja.cjs');
 
-const testowe = { APP_ENV: 'test', SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_PUBLISHABLE_KEY: 'fikcyjny-klucz-publiczny' };
+const testowe = { APP_ENV: 'test', SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fikcyjny' };
 
 test('brak wymaganych ustawień wskazuje nazwę bez ujawniania wartości', () => {
   for (const nazwa of Object.keys(testowe)) {
@@ -11,6 +11,12 @@ test('brak wymaganych ustawień wskazuje nazwę bez ujawniania wartości', () =>
       assert.equal(blad.message, `Brak wymaganego ustawienia: ${nazwa}`);
       return true;
     });
+  }
+});
+
+test('odrzuca klucze uprzywilejowane bez ujawniania ich wartości', () => {
+  for (const klucz of ['sb_secret_fikcyjny', `a.${Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url')}.c`]) {
+    assert.throws(() => konfiguracjaTestowa({ ...testowe, SUPABASE_PUBLISHABLE_KEY: klucz }), (blad) => !blad.message.includes(klucz));
   }
 });
 

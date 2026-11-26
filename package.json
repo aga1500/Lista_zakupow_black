@@ -1,9 +1,23 @@
 {
   "private": true,
   "scripts": {
-    "test": "node --test test/*.test.cjs"
+    "test": "node --test test/*.test.cjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "serwer:zaproszenia": "node src/serwer-smtp.mjs"
   },
   "devDependencies": {
     "supabase": "3.2.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "nodemailer": "^10.6.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
   }
 }

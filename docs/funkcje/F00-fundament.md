@@ -1,5 +1,5 @@
 # F00 · Fundament
-**Status:** do zrobienia · **Priorytet:** MVP-1 · **Złożoność:** wysoka → Wysoki, ponieważ wprowadza środowiska i ochronę danych. **Zależy od:** — · **Źródło:** wymagania bezpieczeństwa i DEC-1.
+**Status:** ukończono · **Priorytet:** MVP-1 · **Złożoność:** wysoka → Wysoki, ponieważ wprowadza środowiska i ochronę danych. **Zależy od:** — · **Źródło:** wymagania bezpieczeństwa i DEC-1.
 
 ## Do przeczytania
 `AGENTS.md`; specyfikacja sekcje 7, 8, 12, 13; plan Fazy A.

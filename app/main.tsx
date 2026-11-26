@@ -1,0 +1,111 @@
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createClient, type Session } from '@supabase/supabase-js';
+import { Lista } from './lista';
+
+declare const __SUPABASE_URL__: string;
+declare const __SUPABASE_PUBLIC_KEY__: string;
+const supabase = createClient(__SUPABASE_URL__, __SUPABASE_PUBLIC_KEY__);
+const poczatkoweZaproszenie = new URLSearchParams(window.location.hash.slice(1)).get('zaproszenie');
+if (poczatkoweZaproszenie !== null) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+function Aplikacja() {
+  const [sesja, ustawSesje] = useState<Session | null>(null);
+  const [gotowe, ustawGotowe] = useState(false);
+  const [email, ustawEmail] = useState('');
+  const [haslo, ustawHaslo] = useState('');
+  const [blad, ustawBlad] = useState('');
+  const [komunikat, ustawKomunikat] = useState('');
+  const [trwa, ustawTrwa] = useState(false);
+  const [zaproszenie, ustawZaproszenie] = useState(poczatkoweZaproszenie);
+  const [zaproszonaLista, ustawZaproszonaListe] = useState<string | undefined>();
+  const [potwierdzUsuniecie, ustawPotwierdzUsuniecie] = useState(false);
+  useEffect(() => {
+    function odbierzLink() {
+      const kod = new URLSearchParams(window.location.hash.slice(1)).get('zaproszenie');
+      if (kod !== null) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        ustawZaproszenie(kod);
+      }
+    }
+    window.addEventListener('hashchange', odbierzLink);
+    odbierzLink();
+    return () => window.removeEventListener('hashchange', odbierzLink);
+  }, []);
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_zdarzenie, nowaSesja) => {
+      ustawSesje(nowaSesja); ustawGotowe(true);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  async function wykonaj(akcja: 'logowanie' | 'rejestracja' | 'google' | 'wylogowanie') {
+    ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
+    try {
+      if (akcja === 'logowanie') {
+        const { error } = await supabase.auth.signInWithPassword({ email, password: haslo });
+        if (error) throw error;
+      } else if (akcja === 'rejestracja') {
+        const { data, error } = await supabase.auth.signUp({ email, password: haslo });
+        if (error) throw error;
+        if (!data.session) ustawKomunikat('Jeśli rejestracja się powiodła, sprawdź wiadomość potwierdzającą.');
+      } else if (akcja === 'google') {
+        const { error } = await supabase.auth.signInWithOAuth({ provider: 'google' });
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.auth.signOut({ scope: 'local' });
+        if (error) throw error;
+      }
+    } catch {
+      ustawBlad(akcja === 'wylogowanie' ? 'Sesja lokalna została usunięta, ale nie udało się potwierdzić wylogowania w usłudze.' : 'Nie udało się wykonać operacji. Sprawdź dane lub spróbuj ponownie później.');
+    } finally { ustawHaslo(''); ustawTrwa(false); }
+  }
+  async function przyjmij() {
+    ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
+    try {
+      const { data, error } = await supabase.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zaproszenie });
+      if (error || !data) throw error ?? new Error();
+      ustawZaproszenie(null); ustawZaproszonaListe(data); ustawKomunikat('Dołączono do listy.');
+    } catch { ustawBlad('Nie udało się przyjąć zaproszenia. Może być już wykorzystane lub cofnięte.'); }
+    finally { ustawTrwa(false); }
+  }
+  async function usunKonto() {
+    ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
+    try {
+      const { data, error } = await supabase.rpc('usun_wlasne_konto');
+      if (error || !data) throw error ?? new Error();
+      ustawPotwierdzUsuniecie(false); ustawZaproszenie(null); ustawZaproszonaListe(undefined);
+      ustawKomunikat('Konto zostało usunięte.');
+      try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* konto zostało już usunięte */ }
+      ustawSesje(null);
+    } catch { ustawBlad('Nie udało się potwierdzić usunięcia konta. Sprawdź stan konta przed ponowieniem.'); }
+    finally { ustawTrwa(false); }
+  }
+  return <main>
+    <h1>Moje zakupy</h1>
+    {!gotowe ? <p>Sprawdzanie sesji…</p> : sesja ? <>
+      {zaproszenie && <section><p>Otrzymano zaproszenie do listy.</p><button type="button" disabled={trwa} onClick={() => void przyjmij()}>Przyjmij zaproszenie</button></section>}
+      <Lista key={`${sesja.user.id}-${zaproszonaLista ?? ''}`} klient={supabase} konto={sesja.user.id} zaproszonaLista={zaproszonaLista} />
+      <button type="button" disabled={trwa} onClick={() => void wykonaj('wylogowanie')}>Wyloguj się</button>
+      <section><h2>Usunięcie konta</h2>
+        {!potwierdzUsuniecie ? <button type="button" disabled={trwa} onClick={() => ustawPotwierdzUsuniecie(true)}>Usuń konto</button> : <div role="alert">
+          <p>Konto zostanie trwale usunięte. Własność wspólnych list przejdzie na uczestnika, który dołączył najwcześniej; listy bez uczestników i ich historia zostaną usunięte.</p>
+          <button type="button" disabled={trwa} onClick={() => void usunKonto()}>Potwierdź usunięcie konta</button>{' '}
+          <button type="button" disabled={trwa} onClick={() => ustawPotwierdzUsuniecie(false)}>Anuluj</button>
+        </div>}
+      </section>
+    </> : <>
+      <h2>Konto</h2>
+      {zaproszenie && <p>Aby przyjąć zaproszenie, zaloguj się lub utwórz konto.</p>}
+      <form onSubmit={(event) => { event.preventDefault(); void wykonaj('logowanie'); }}>
+        <p><label htmlFor="email">Adres e-mail</label><br /><input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => ustawEmail(event.target.value)} /></p>
+        <p><label htmlFor="haslo">Hasło</label><br /><input id="haslo" type="password" autoComplete="current-password" required value={haslo} onChange={(event) => ustawHaslo(event.target.value)} /></p>
+        <button disabled={trwa} type="submit">Zaloguj się</button>{' '}
+        <button disabled={trwa || !email || !haslo} type="button" onClick={() => void wykonaj('rejestracja')}>Utwórz konto</button>
+      </form>
+      <p><button disabled={trwa} type="button" onClick={() => void wykonaj('google')}>Kontynuuj z Google</button></p>
+    </>}
+    {blad && <p role="alert">{blad}</p>}
+    {komunikat && <p role="status">{komunikat}</p>}
+  </main>;
+}
+createRoot(document.getElementById('root')!).render(<Aplikacja />);

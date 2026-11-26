@@ -1,0 +1,116 @@
+import React, { useEffect, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { podzielZakupy } from './podzial-zakupow.mjs';
+
+type Produkt = { id: string; nazwa: string; ilosc: number; jednostka: string; wybrany: boolean; w_koszyku: boolean; wersja: number; kolejnosc: number };
+type Kategoria = { id: string; nazwa: string; produkty: Produkt[] };
+
+function Pozycja({ produkt, klient, poZapisie, onNiezapisane, onTrwajace, blokada }: { produkt: Produkt; klient: SupabaseClient; poZapisie: (id: string, stan: boolean, wersja: number) => void; onNiezapisane: (id: string, stan: boolean) => void; onTrwajace: (id: string, stan: boolean) => void; blokada: boolean }) {
+  const [wybor, ustawWybor] = useState(produkt.w_koszyku);
+  const [trwa, ustawTrwa] = useState(false);
+  const [blad, ustawBlad] = useState('');
+  const [konflikt, ustawKonflikt] = useState<number | null>(null);
+
+  async function zapisz(nowyStan: boolean, wersja: number) {
+    ustawWybor(nowyStan); ustawTrwa(true); ustawBlad(''); onNiezapisane(produkt.id, true); onTrwajace(produkt.id, true);
+    try {
+      const { data, error } = await klient.rpc('ustaw_koszyk', { produkt_id: produkt.id, oczekiwana_wersja: wersja, nowy_stan: nowyStan });
+      if (error) throw error;
+      if (!data) {
+        const aktualny = await klient.from('produkty').select('wersja,wybrany').eq('id', produkt.id).maybeSingle();
+        if (aktualny.error || !aktualny.data || !aktualny.data.wybrany) throw new Error();
+        ustawKonflikt(aktualny.data.wersja);
+        return;
+      }
+      ustawKonflikt(null);
+      poZapisie(produkt.id, nowyStan, wersja + 1);
+      onNiezapisane(produkt.id, false);
+    } catch { ustawBlad('Nie udało się potwierdzić zapisu stanu koszyka. Spróbuj ponownie lub odśwież listę.'); }
+    finally { ustawTrwa(false); onTrwajace(produkt.id, false); }
+  }
+  return <li>
+    <label><input type="checkbox" checked={wybor} disabled={trwa || blokada || konflikt !== null} onChange={e => void zapisz(e.target.checked, produkt.wersja)} />
+      {' '}{produkt.nazwa} — {produkt.ilosc} {produkt.jednostka}</label>
+    {blad && <div role="alert">{blad} <button type="button" disabled={trwa} onClick={() => void zapisz(wybor, produkt.wersja)}>Ponów zapis</button></div>}
+    {konflikt !== null && <div role="alert">Produkt zmienił się od ostatniego odczytu. Czy zapisać wybrane oznaczenie koszyka?{' '}
+      <button type="button" disabled={trwa} onClick={() => void zapisz(wybor, konflikt)}>Zapisz oznaczenie</button>{' '}
+      <button type="button" disabled={trwa} onClick={() => { ustawKonflikt(null); ustawBlad('Odśwież listę, aby wczytać aktualny stan.'); }}>Anuluj</button>
+    </div>}
+  </li>;
+}
+
+export function Zakupy({ klient, listaId, wroc }: { klient: SupabaseClient; listaId: string; wroc: () => void }) {
+  const [kategorie, ustawKategorie] = useState<Kategoria[]>([]);
+  const [stan, ustawStan] = useState<'laduje' | 'gotowe' | 'blad'>('laduje');
+  const [sprawdzone, ustawSprawdzone] = useState(false);
+  const [wersja, ustawWersje] = useState(0);
+  const [niezapisane, ustawNiezapisane] = useState<string[]>([]);
+  const [trwajace, ustawTrwajace] = useState<string[]>([]);
+  const [potwierdzenie, ustawPotwierdzenie] = useState(false);
+  const [konczenie, ustawKonczenie] = useState(false);
+  const [zakonczone, ustawZakonczone] = useState(false);
+  const [bladKonczenia, ustawBladKonczenia] = useState('');
+  useEffect(() => {
+    let aktywne = true;
+    async function wczytaj() {
+      ustawStan('laduje');
+      try {
+        const wynik = await klient.from('kategorie').select('id,nazwa,produkty(id,nazwa,ilosc,jednostka,wybrany,w_koszyku,wersja,kolejnosc)').eq('lista_id', listaId).order('kolejnosc');
+        if (wynik.error) throw wynik.error;
+        if (aktywne) { ustawKategorie((wynik.data as Kategoria[]).map(k => ({ ...k, produkty: k.produkty.filter(p => p.wybrany).sort((a, b) => a.kolejnosc - b.kolejnosc) }))); ustawStan('gotowe'); }
+      } catch { if (aktywne) ustawStan('blad'); }
+    }
+    void wczytaj();
+    return () => { aktywne = false; };
+  }, [klient, listaId, wersja]);
+
+  function poZapisie(id: string, stanKoszyka: boolean, nowaWersja: number) {
+    ustawKategorie(wszystkie => wszystkie.map(k => ({ ...k, produkty: k.produkty.map(p => p.id === id ? { ...p, w_koszyku: stanKoszyka, wersja: nowaWersja } : p) })));
+  }
+  function onNiezapisane(id: string, aktywny: boolean) {
+    ustawNiezapisane(stare => aktywny ? (stare.includes(id) ? stare : [...stare, id]) : stare.filter(element => element !== id));
+  }
+  function onTrwajace(id: string, aktywny: boolean) {
+    ustawTrwajace(stare => aktywny ? (stare.includes(id) ? stare : [...stare, id]) : stare.filter(element => element !== id));
+  }
+  async function zakoncz(potwierdzBraki: boolean) {
+    ustawKonczenie(true); ustawBladKonczenia('');
+    try {
+      const { data, error } = await klient.rpc('zakoncz_zakupy', { wybrana_lista: listaId, potwierdz_braki: potwierdzBraki });
+      if (error || !data) throw error ?? new Error();
+      if (data.status === 'braki') { ustawPotwierdzenie(true); return; }
+      if (data.status !== 'zakonczono') throw new Error();
+      ustawPotwierdzenie(false); ustawZakonczone(true);
+    } catch { ustawBladKonczenia('Nie udało się potwierdzić zakończenia zakupów. Sprawdź stan listy i historii przed ponowieniem.'); }
+    finally { ustawKonczenie(false); }
+  }
+  const grupy = podzielZakupy(kategorie) as { wszystkie: Kategoria[]; brakujace: Kategoria[]; wKoszyku: Kategoria[] };
+  function pokaz(dane: Kategoria[]) {
+    return dane.map(k => <section key={k.id}><h4>{k.nazwa}</h4><ul>{k.produkty.map(p => <Pozycja key={p.id} produkt={p} klient={klient} poZapisie={poZapisie} onNiezapisane={onNiezapisane} onTrwajace={onTrwajace} blokada={konczenie || zakonczone} />)}</ul></section>);
+  }
+  return <section><h2>Zakupy</h2>
+    {stan === 'laduje' && <p>Wczytywanie zakupów…</p>}
+    {stan === 'blad' && <><p role="alert">Nie udało się wczytać zakupów.</p><button onClick={() => ustawWersje(v => v + 1)}>Spróbuj ponownie</button></>}
+    {stan === 'gotowe' && !zakonczone && <>
+      {grupy.wszystkie.length === 0 ? <p>Nie wybrano żadnych produktów.</p> : sprawdzone ? <>
+        <section aria-label="Brakujące produkty" style={{ backgroundColor: '#fff1b8', color: '#1b1b1b', padding: '0.5rem' }}><h3>Brakujące produkty</h3>
+          {grupy.brakujace.length ? pokaz(grupy.brakujace) : <p>Nie ma brakujących produktów.</p>}
+        </section>
+        <section aria-label="Produkty w koszyku"><h3>Produkty w koszyku</h3>{pokaz(grupy.wKoszyku)}</section>
+      </> : pokaz(grupy.wszystkie)}
+      <p><button type="button" disabled={grupy.wszystkie.length === 0} onClick={() => ustawSprawdzone(true)}>Sprawdź, czego brakuje</button>{' '}
+      <button type="button" disabled={trwajace.length > 0 || konczenie} onClick={() => { ustawNiezapisane([]); ustawWersje(v => v + 1); }}>Odśwież listę</button></p>
+      {niezapisane.length > 0 && <p role="alert">Najpierw zapisz lub odśwież niepotwierdzone oznaczenia koszyka.</p>}
+      <button type="button" disabled={konczenie || niezapisane.length > 0 || grupy.wszystkie.length === 0} onClick={() => {
+        if (grupy.brakujace.length) ustawPotwierdzenie(true); else void zakoncz(false);
+      }}>Zakończ zakupy</button>
+      {potwierdzenie && <div role="alert"><p>Nie wszystkie wybrane produkty są w koszyku. Czy zakończyć zakupy z brakami?</p>
+        <button type="button" disabled={konczenie || niezapisane.length > 0} onClick={() => void zakoncz(true)}>Zakończ z brakami</button>{' '}
+        <button type="button" disabled={konczenie} onClick={() => ustawPotwierdzenie(false)}>Anuluj</button>
+      </div>}
+      {bladKonczenia && <p role="alert">{bladKonczenia}</p>}
+    </>}
+    {zakonczone && <p role="status">Zakupy zakończone. Ostatnia lista została zapisana.</p>}
+    <button type="button" disabled={trwajace.length > 0 || konczenie} onClick={wroc}>Wróć do listy</button>
+  </section>;
+}

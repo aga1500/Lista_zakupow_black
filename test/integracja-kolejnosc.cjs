@@ -1,0 +1,64 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { createClient } = require('@supabase/supabase-js');
+const { konfiguracjaTestowa } = require('../src/konfiguracja.cjs');
+
+test('kolejność wspólna, konflikty, uprawnienia i niezmienność historii', async () => {
+  const { url, kluczPubliczny } = konfiguracjaTestowa(process.env);
+  const nowy = () => createClient(url, kluczPubliczny, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const a = nowy(), b = nowy(), c = nowy(); const haslo = `Test-${randomUUID()}-aA1!`;
+  const konta = [];
+  for (const klient of [a, b, c]) {
+    const wynik = await klient.auth.signUp({ email: `test-${randomUUID()}@example.com`, password: haslo });
+    assert.ok(!wynik.error && wynik.data.session); konta.push(wynik.data.user.id);
+  }
+  const lista = await a.rpc('utworz_liste_domyslna', { kategorie_wejscie: [{ nazwa: 'A', produkty: ['A1', 'A2'] }, { nazwa: 'B', produkty: ['B1', 'B2'] }] });
+  assert.ok(!lista.error);
+  const zaproszenie = await a.rpc('utworz_zaproszenie', { wybrana_lista: lista.data });
+  assert.ok(!(await b.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zaproszenie.data })).error);
+  const odczyt = async klient => {
+    const wynik = await klient.from('kategorie').select('id,kolejnosc,wersja_kolejnosci,produkty(id,kolejnosc)').eq('lista_id', lista.data).order('kolejnosc');
+    assert.ok(!wynik.error); return wynik.data;
+  };
+  const przed = await odczyt(a);
+  const idA = przed[0].id, idB = przed[1].id;
+  const wersjaListy = (await a.from('listy').select('wersja_kolejnosci').eq('id', lista.data).single()).data.wersja_kolejnosci;
+  const zamiana = (klient, wersja, ids) => klient.rpc('ustaw_kolejnosc_kategorii', { wybrana_lista: lista.data, oczekiwana_wersja: wersja, kolejnosc_id: ids });
+  const odmowa = await zamiana(c, wersjaListy, [idB, idA]); assert.ok(odmowa.error);
+  assert.ok((await b.from('kategorie').update({ kolejnosc: 100 }).eq('id', idA)).error);
+  assert.ok((await a.from('listy').update({ wersja_kolejnosci: 1 }).eq('id', lista.data)).error);
+  assert.equal((await zamiana(b, wersjaListy, [idB, idA])).data?.status, 'zapisano');
+  const konflikt = await zamiana(a, wersjaListy, [idA, idB]);
+  assert.equal(konflikt.data?.status, 'konflikt');
+  assert.ok((await odczyt(a))[0].id === idB);
+  assert.equal((await zamiana(a, konflikt.data.wersja, [idA, idB])).data?.status, 'zapisano');
+  assert.ok((await odczyt(b))[0].id === idA);
+  const przedProduktami = await odczyt(a);
+  const kat = przedProduktami[0];
+  const produkty = kat.produkty.sort((x, y) => x.kolejnosc - y.kolejnosc);
+  const drugaKat = przedProduktami[1];
+  const p = produkty[0].id, q = produkty[1].id;
+  const ustaw = (klient, wersja, ids) => klient.rpc('ustaw_kolejnosc_produktow', { wybrana_kategoria: kat.id, oczekiwana_wersja: wersja, kolejnosc_id: ids });
+  assert.equal((await ustaw(b, kat.wersja_kolejnosci, [q, p])).data?.status, 'zapisano');
+  const stanPo = await odczyt(a);
+  assert.ok(stanPo[0].produkty.sort((x, y) => x.kolejnosc - y.kolejnosc)[0].id === q);
+  assert.ok(stanPo[1].produkty.every(x => drugaKat.produkty.some(y => y.id === x.id && y.kolejnosc === x.kolejnosc)));
+  assert.equal((await ustaw(a, kat.wersja_kolejnosci, [p, q])).data?.status, 'konflikt');
+  const aktualna = stanPo[0].wersja_kolejnosci;
+  assert.equal((await ustaw(a, aktualna, [p, drugaKat.produkty[0].id])).data?.status, 'zmieniony_zakres');
+  const snap = await a.rpc('zapisz_kopie_historii', { wybrana_lista: lista.data });
+  const historiaPrzed = await a.from('historia_list').select('dane').eq('id', snap.data.id).single();
+  assert.equal((await ustaw(a, aktualna, [p, q])).data?.status, 'zapisano');
+  const historiaPo = await a.from('historia_list').select('dane').eq('id', snap.data.id).single();
+  assert.ok(JSON.stringify(historiaPrzed.data.dane) === JSON.stringify(historiaPo.data.dane));
+  const poDodaniu = await a.from('produkty').insert({ kategoria_id: kat.id, nazwa: 'Nowy' }); assert.ok(!poDodaniu.error);
+  const poKonflikcie = await ustaw(b, aktualna + 1, [q, p]);
+  assert.equal(poKonflikcie.data?.status, 'konflikt');
+  assert.equal((await ustaw(b, poKonflikcie.data.wersja, [q, p])).data?.status, 'zmieniony_zakres');
+  assert.equal((await odczyt(a))[0].produkty.length, 3);
+  assert.equal((await b.rpc('odbierz_dostep', { wybrana_lista: lista.data, uczestnik: konta[1] })).data, false);
+  assert.equal((await a.rpc('odbierz_dostep', { wybrana_lista: lista.data, uczestnik: konta[1] })).data, true);
+  assert.ok((await zamiana(b, wersjaListy + 2, [idB, idA])).error);
+  for (const klient of [a, b, c]) await klient.auth.signOut({ scope: 'local' });
+});

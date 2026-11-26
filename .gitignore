@@ -11,6 +11,7 @@ $RECYCLE.BIN/
 
 # Zależności projektu
 node_modules/
+dist/
 
 # Temporary files
 *.tmp
