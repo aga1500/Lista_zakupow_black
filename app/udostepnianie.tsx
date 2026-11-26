@@ -11,6 +11,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
   const [zaproszenia, ustawZaproszenia] = useState<Zaproszenie[]>([]);
   const [link, ustawLink] = useState('');
   const kodZaproszenia = useRef<string | null>(null);
+  const wysylkaTrwa = useRef(false);
   const [email, ustawEmail] = useState('');
   const kluczProby = `proba-zaproszenia:${konto}:${listaId}`;
   const [bladWysylki, ustawBladWysylki] = useState(() => {
@@ -66,7 +67,9 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
     finally { ustawTrwa(false); }
   }
   async function wyslijEmail(event: React.FormEvent) {
-    event.preventDefault(); ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
+    event.preventDefault();
+    if (trwa || wysylkaTrwa.current) return;
+    wysylkaTrwa.current = true; ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
     try {
       if (import.meta.env.DEV && !/^[a-z0-9][a-z0-9._+-]{0,63}@example\.test$/i.test(email.trim())) {
         ustawBlad('Podaj fikcyjny adres w domenie example.test.'); return;
@@ -83,7 +86,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       sessionStorage.removeItem(kluczProby); ustawBladWysylki(false);
       ustawEmail(''); ustawKomunikat(import.meta.env.DEV ? 'Zaproszenie przekazano do lokalnej poczty testowej.' : 'Zaproszenie przekazano do wysłania.'); ustawWersje(v => v + 1);
     } catch { ustawBlad('Nie udało się potwierdzić wysyłki. Sprawdź aktywne zaproszenia przed nową próbą.'); ustawBladWysylki(true); }
-    finally { ustawTrwa(false); }
+    finally { wysylkaTrwa.current = false; ustawTrwa(false); }
   }
   const wlasciciel = uczestnicy.some(u => u.uzytkownik === konto && u.wlasciciel);
   return <section><h2>Dostęp do listy</h2>
@@ -97,7 +100,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
     <button type="button" disabled={trwa} onClick={() => void wykonaj('utworz')}>Utwórz link zaproszenia</button>
     <form onSubmit={wyslijEmail}>
       <label>Adres e-mail <input type="email" autoComplete="off" value={email} onChange={e => ustawEmail(e.target.value)} required /></label>{' '}
-      <button type="submit" disabled={trwa}>Wyślij zaproszenie</button>
+      <button type="submit" aria-disabled={trwa}>Wyślij zaproszenie</button>
       {import.meta.env.DEV && <p>Do testów użyj fikcyjnego adresu w domenie example.test.</p>}
     </form>
     {link && <p><label>Link zaproszenia <input readOnly value={link} /></label><br />Skopiuj link i przekaż go wybranej osobie.</p>}
