@@ -12,7 +12,10 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
   const [link, ustawLink] = useState('');
   const kodZaproszenia = useRef<string | null>(null);
   const [email, ustawEmail] = useState('');
-  const [bladWysylki, ustawBladWysylki] = useState(false);
+  const kluczProby = `proba-zaproszenia:${konto}:${listaId}`;
+  const [bladWysylki, ustawBladWysylki] = useState(() => {
+    try { return Boolean(sessionStorage.getItem(kluczProby)); } catch { return false; }
+  });
   const [blad, ustawBlad] = useState('');
   const [komunikat, ustawKomunikat] = useState('');
   const [trwa, ustawTrwa] = useState(false);
@@ -63,20 +66,23 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
     finally { ustawTrwa(false); }
   }
   async function wyslijEmail(event: React.FormEvent) {
-    event.preventDefault(); ustawTrwa(true); ustawBlad(''); ustawKomunikat(''); ustawBladWysylki(false);
+    event.preventDefault(); ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
     try {
       if (import.meta.env.DEV && !/^[a-z0-9][a-z0-9._+-]{0,63}@example\.test$/i.test(email.trim())) {
         ustawBlad('Podaj fikcyjny adres w domenie example.test.'); return;
       }
       const { data, error } = await klient.auth.getSession();
       if (error || !data.session) throw error ?? new Error();
+      let operacja = sessionStorage.getItem(kluczProby);
+      if (!operacja) { operacja = crypto.randomUUID(); sessionStorage.setItem(kluczProby, operacja); }
       const wynik = await fetch('/api/zaproszenie', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session.access_token}` },
-        body: JSON.stringify({ listaId, email: email.trim() })
+        body: JSON.stringify({ listaId, email: email.trim(), operacja })
       });
       if (!wynik.ok) throw new Error();
+      sessionStorage.removeItem(kluczProby); ustawBladWysylki(false);
       ustawEmail(''); ustawKomunikat(import.meta.env.DEV ? 'Zaproszenie przekazano do lokalnej poczty testowej.' : 'Zaproszenie przekazano do wysłania.'); ustawWersje(v => v + 1);
-    } catch { ustawBlad('Nie udało się potwierdzić wysyłki. Sprawdź aktywne zaproszenia i spróbuj ponownie.'); ustawBladWysylki(true); }
+    } catch { ustawBlad('Nie udało się potwierdzić wysyłki. Sprawdź aktywne zaproszenia przed nową próbą.'); ustawBladWysylki(true); }
     finally { ustawTrwa(false); }
   }
   const wlasciciel = uczestnicy.some(u => u.uzytkownik === konto && u.wlasciciel);
@@ -98,7 +104,9 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
     {zaproszenia.length > 0 && <><h3>Aktywne zaproszenia</h3><ul>{zaproszenia.map(z => <li key={z.id}>Zaproszenie ({new Date(z.utworzone).toLocaleDateString('pl-PL')}){' '}
       <button type="button" disabled={trwa} onClick={() => void wykonaj('cofnij', z.id)}>Cofnij zaproszenie</button>
     </li>)}</ul></>}
-    {bladWysylki && <button type="button" disabled={trwa} onClick={() => ustawWersje(v => v + 1)}>Odśwież aktywne zaproszenia</button>}
+    {bladWysylki && <><p>Poprzednia próba mogła się powieść. Sprawdź aktywne zaproszenia; nowa próba może ponownie wysłać wiadomość.</p>
+      <button type="button" disabled={trwa} onClick={() => ustawWersje(v => v + 1)}>Odśwież aktywne zaproszenia</button>{' '}
+      <button type="button" disabled={trwa} onClick={() => { try { sessionStorage.removeItem(kluczProby); ustawBladWysylki(false); ustawBlad(''); } catch { ustawBlad('Nie można rozpocząć nowej próby.'); } }}>Rozpocznij nową próbę</button></>}
     {blad && <p role="alert">{blad}</p>}{komunikat && <p role="status">{komunikat}</p>}
   </section>;
 }

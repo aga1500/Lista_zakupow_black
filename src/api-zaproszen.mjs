@@ -23,12 +23,20 @@ export function obslugaZaproszen({ konfiguracja, origin, walidujEmail, wyslij, t
       }
       const dane = JSON.parse(body);
       if (typeof dane.email !== 'string' || !walidujEmail(dane.email) ||
-          typeof dane.listaId !== 'string' || !/^[a-f0-9-]{36}$/i.test(dane.listaId)) {
+          typeof dane.listaId !== 'string' || !/^[a-f0-9-]{36}$/i.test(dane.listaId) ||
+          typeof dane.operacja !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(dane.operacja)) {
         odpowiedz(400, { blad: 'Sprawdź adres e-mail i spróbuj ponownie.' }); return;
       }
       naglowki = { apikey: konfiguracja.kluczPubliczny, Authorization: req.headers.authorization, 'Content-Type': 'application/json' };
       const konto = await transport(new URL('/auth/v1/user', konfiguracja.url), { headers: naglowki, signal: AbortSignal.timeout(5000) });
       if (!konto.ok) { odpowiedz(403, { blad: 'Operacja niedostępna.' }); return; }
+      const rezerwacja = await transport(new URL('/rest/v1/rpc/rezerwuj_wysylke_zaproszenia', konfiguracja.url), {
+        method: 'POST', headers: naglowki, body: JSON.stringify({ wybrana_lista: dane.listaId, operacja_wejscie: dane.operacja }), signal: AbortSignal.timeout(5000)
+      });
+      if (!rezerwacja.ok) { odpowiedz(403, { blad: 'Operacja niedostępna.' }); return; }
+      if (await rezerwacja.json() !== true) {
+        odpowiedz(409, { blad: 'Nie udało się potwierdzić wysyłki. Sprawdź aktywne zaproszenia przed nową próbą.' }); return;
+      }
       const tworzenie = await transport(new URL('/rest/v1/rpc/utworz_zaproszenie_do_wyslania', konfiguracja.url), {
         method: 'POST', headers: naglowki, body: JSON.stringify({ wybrana_lista: dane.listaId }), signal: AbortSignal.timeout(5000)
       });
@@ -45,7 +53,7 @@ export function obslugaZaproszen({ konfiguracja, origin, walidujEmail, wyslij, t
           });
         } catch { /* stan zaproszenia należy sprawdzić w aplikacji */ }
       }
-      odpowiedz(502, { blad: 'Nie udało się potwierdzić wysyłki. Sprawdź aktywne zaproszenia i spróbuj ponownie.' });
+      odpowiedz(502, { blad: 'Nie udało się potwierdzić wysyłki. Sprawdź aktywne zaproszenia przed nową próbą.' });
     }
   };
 }

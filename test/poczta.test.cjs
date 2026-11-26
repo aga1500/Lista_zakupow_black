@@ -9,6 +9,7 @@ test('błąd poczty cofa utworzone zaproszenie i nie ujawnia danych', async () =
   const transport = async (url, opcje) => {
     const adres = String(url); wywolania.push(adres);
     if (adres.endsWith('/auth/v1/user')) return { ok: true };
+    if (adres.endsWith('/rezerwuj_wysylke_zaproszenia')) return { ok: true, json: async () => true };
     if (adres.endsWith('/utworz_zaproszenie_do_wyslania')) return { ok: true, json: async () => ({ id: listaId, kod }) };
     if (adres.endsWith('/api/v1/send')) throw new Error('Fikcyjna awaria');
     if (adres.endsWith('/cofnij_zaproszenie')) return { ok: true };
@@ -21,7 +22,7 @@ test('błąd poczty cofa utworzone zaproszenie i nie ujawnia danych', async () =
   await new Promise(resolve => serwer.listen(0, '127.0.0.1', resolve));
   try {
     const origin = `http://127.0.0.1:${serwer.address().port}`;
-    const wynik = await fetch(`${origin}/api/zaproszenie`, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Authorization: 'Bearer fikcyjny' }, body: JSON.stringify({ email, listaId }) });
+    const wynik = await fetch(`${origin}/api/zaproszenie`, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Authorization: 'Bearer fikcyjny' }, body: JSON.stringify({ email, listaId, operacja: require('node:crypto').randomUUID() }) });
     assert.equal(wynik.status, 502);
     const tresc = await wynik.text();
     assert.ok(!tresc.includes(kod) && !tresc.includes(email));

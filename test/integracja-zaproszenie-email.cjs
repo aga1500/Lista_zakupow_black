@@ -31,18 +31,24 @@ test('fikcyjne zaproszenie e-mail jest autoryzowane i trafia do lokalnej poczty'
       proces.once('error', () => { clearTimeout(timer); reject(new Error('Błąd serwera testowego.')); });
       proces.once('exit', () => { clearTimeout(timer); reject(new Error('Serwer testowy zakończył pracę.')); });
     });
-    const wyslij = async (klient, email, origin = adres.slice(0, -1)) => {
+    const wyslij = async (klient, email, origin = adres.slice(0, -1), operacja = randomUUID()) => {
       const { data } = await klient.auth.getSession();
       return fetch(new URL('/api/zaproszenie', adres), {
         method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Authorization: `Bearer ${data.session.access_token}` },
-        body: JSON.stringify({ listaId: lista.data, email })
+        body: JSON.stringify({ listaId: lista.data, email, operacja })
       });
     };
     assert.equal((await wyslij(c, odbiorca)).status, 403);
     assert.equal((await wyslij(a, 'test@example.com')).status, 400);
     assert.equal((await wyslij(a, odbiorca, 'http://example.invalid')).status, 403);
     assert.equal((await a.rpc('lista_zaproszen', { wybrana_lista: lista.data })).data.length, 0);
-    const wynik = await wyslij(a, odbiorca);
+    const operacja = randomUUID();
+    const wyniki = await Promise.all([wyslij(a, odbiorca, adres.slice(0, -1), operacja), wyslij(a, odbiorca, adres.slice(0, -1), operacja)]);
+    assert.deepEqual(wyniki.map(w => w.status).sort(), [200, 409]);
+    assert.equal((await a.rpc('lista_zaproszen', { wybrana_lista: lista.data })).data.length, 1);
+    assert.equal((await wyslij(a, odbiorca, adres.slice(0, -1), operacja)).status, 409);
+    assert.ok((await c.rpc('rezerwuj_wysylke_zaproszenia', { wybrana_lista: lista.data, operacja_wejscie: randomUUID() })).error);
+    const wynik = wyniki.find(w => w.status === 200);
     assert.equal(wynik.status, 200);
     const potwierdzenie = await wynik.json(); assert.ok(potwierdzenie.wyslano && /^[A-Za-z0-9-]+$/.test(potwierdzenie.idTestowe));
     const mail = await fetch(`http://127.0.0.1:54324/api/v1/message/${potwierdzenie.idTestowe}`);
@@ -54,6 +60,10 @@ test('fikcyjne zaproszenie e-mail jest autoryzowane i trafia do lokalnej poczty'
     assert.ok(!wyjscie.includes(odbiorca) && !wyjscie.includes(kod), 'Dane wiadomości nie mogą trafić do wyjścia serwera.');
     assert.ok((await b.rpc('przyjmij_zaproszenie', { kod_zaproszenia: kod })).data === lista.data);
     assert.ok((await c.rpc('przyjmij_zaproszenie', { kod_zaproszenia: kod })).error);
+    assert.equal((await b.rpc('rezerwuj_wysylke_zaproszenia', { wybrana_lista: lista.data, operacja_wejscie: randomUUID() })).data, true);
+    const { data: uzytkownikB } = await b.auth.getUser();
+    assert.equal((await a.rpc('odbierz_dostep', { wybrana_lista: lista.data, uczestnik: uzytkownikB.user.id })).data, true);
+    assert.ok((await b.rpc('rezerwuj_wysylke_zaproszenia', { wybrana_lista: lista.data, operacja_wejscie: randomUUID() })).error);
   } finally {
     proces.kill();
     for (const klient of [a, b, c]) await klient.auth.signOut({ scope: 'local' });
