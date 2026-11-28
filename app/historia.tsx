@@ -42,10 +42,16 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
     if (!doWczytania) return;
     ustawTrwa(true); ustawBlad(''); ustawBladWczytania(false); ustawKomunikat('');
     try {
-      const { data, error } = await klient.rpc('wczytaj_historie', { historia_id: doWczytania });
+      const sesja = await klient.auth.getSession();
+      if (sesja.error || !sesja.data.session) throw sesja.error ?? new Error();
+      const klucz = `wczytanie-historii:${sesja.data.session.user.id}:${doWczytania}`;
+      let operacja = sessionStorage.getItem(klucz);
+      if (!operacja) { operacja = crypto.randomUUID(); sessionStorage.setItem(klucz, operacja); }
+      const { data, error } = await klient.rpc('wczytaj_historie', { historia_id: doWczytania, operacja_wejscie: operacja });
       if (error || !data) throw error ?? new Error();
+      sessionStorage.removeItem(klucz);
       ustawDoWczytania(null); otworzKopie(data);
-    } catch { ustawBladWczytania(true); ustawBlad('Nie udało się potwierdzić wczytania. Prywatna kopia mogła powstać. Odśwież stronę i sprawdź dostępne listy przed ponowieniem.'); }
+    } catch { ustawBladWczytania(true); ustawBlad('Nie udało się potwierdzić wczytania. Możesz ponowić tę samą próbę, aby otworzyć kopię.'); }
     finally { ustawTrwa(false); }
   }
   return <section><h2>Historia</h2>

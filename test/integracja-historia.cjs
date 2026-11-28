@@ -45,10 +45,17 @@ test('historia, limit, dostęp, prywatna kopia i zakończenie zakupów', async (
   assert.equal(new Set(przed.data.map(h => h.numer)).size, 5);
   const przedZapisem = przed.data[0];
   const liczbaListPrzed = (await b.from('listy').select('id')).data.length;
-  assert.ok((await b.rpc('wczytaj_historie', { historia_id: randomUUID() })).error);
+  assert.ok((await b.rpc('wczytaj_historie', { historia_id: randomUUID(), operacja_wejscie: randomUUID() })).error);
   assert.equal((await b.from('listy').select('id')).data.length, liczbaListPrzed);
   assert.equal((await b.from('historia_list').select('id').eq('lista_id', lista)).data.length, 5);
-  const kopia = await b.rpc('wczytaj_historie', { historia_id: przedZapisem.id });
+  const operacja = randomUUID();
+  const powtorzenia = await Promise.all([b, b].map(klient => klient.rpc('wczytaj_historie', { historia_id: przedZapisem.id, operacja_wejscie: operacja })));
+  assert.ok(powtorzenia.every(w => !w.error && w.data === powtorzenia[0].data));
+  assert.equal((await b.from('listy').select('id')).data.length, liczbaListPrzed + 1);
+  assert.ok((await c.rpc('wczytaj_historie', { historia_id: przedZapisem.id, operacja_wejscie: operacja })).error);
+  assert.ok((await b.rpc('wczytaj_historie', { historia_id: przed.data[1].id, operacja_wejscie: operacja })).error);
+  assert.ok((await b.rpc('wczytaj_historie_wewnetrzne', { historia_id: przedZapisem.id })).error);
+  const kopia = powtorzenia[0];
   assert.ok(!kopia.error && kopia.data);
   assert.equal((await a.from('listy').select('id').eq('id', kopia.data)).data.length, 0);
   const kopiaKategorie = await b.from('kategorie').select('produkty(id,nazwa,wybrany,ilosc,w_koszyku)').eq('lista_id', kopia.data).single();
@@ -72,6 +79,6 @@ test('historia, limit, dostęp, prywatna kopia i zakończenie zakupów', async (
   assert.equal((await b.rpc('odbierz_dostep', { wybrana_lista: lista, uczestnik: konta[1] })).data, false);
   assert.equal((await a.rpc('odbierz_dostep', { wybrana_lista: lista, uczestnik: konta[1] })).data, true);
   assert.equal((await b.from('historia_list').select('id').eq('lista_id', lista)).data.length, 0);
-  assert.ok((await b.rpc('wczytaj_historie', { historia_id: przedZapisem.id })).error);
+  assert.ok((await b.rpc('wczytaj_historie', { historia_id: przedZapisem.id, operacja_wejscie: operacja })).error);
   for (const klient of [a, b, c]) await klient.auth.signOut({ scope: 'local' });
 });
