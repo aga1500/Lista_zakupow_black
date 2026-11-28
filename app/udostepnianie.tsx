@@ -12,6 +12,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
   const [link, ustawLink] = useState('');
   const kodZaproszenia = useRef<string | null>(null);
   const wysylkaTrwa = useRef(false);
+  const naglowekDostepu = useRef<HTMLHeadingElement>(null);
   const [email, ustawEmail] = useState('');
   const kluczProby = `proba-zaproszenia:${konto}:${listaId}`;
   const [bladWysylki, ustawBladWysylki] = useState(() => {
@@ -61,6 +62,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
           : await klient.rpc('odbierz_dostep', { wybrana_lista: listaId, uczestnik: id });
         if (wynik.error || !wynik.data) throw wynik.error ?? new Error();
         ustawKomunikat(akcja === 'cofnij' ? 'Zaproszenie zostało cofnięte.' : 'Dostęp został odebrany.');
+        if (akcja === 'cofnij') naglowekDostepu.current?.focus();
       }
       ustawWersje(v => v + 1);
     } catch { ustawBlad(akcja === 'utworz' ? 'Nie udało się potwierdzić utworzenia zaproszenia. Spróbuj ponownie.' : 'Nie udało się wykonać operacji. Spróbuj ponownie.'); }
@@ -89,7 +91,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
     finally { wysylkaTrwa.current = false; ustawTrwa(false); }
   }
   const wlasciciel = uczestnicy.some(u => u.uzytkownik === konto && u.wlasciciel);
-  return <section><h2>Dostęp do listy</h2>
+  return <section><h2 ref={naglowekDostepu} tabIndex={-1}>Dostęp do listy</h2>
     <form onSubmit={e => { e.preventDefault(); void wykonaj('profil'); }}>
       <label>Twoja nazwa wyświetlana <input maxLength={80} value={nazwa} onChange={e => ustawNazwe(e.target.value)} /></label>{' '}
       <button disabled={trwa}>Zapisz nazwę</button>
@@ -104,8 +106,8 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       {import.meta.env.DEV && <p>Do testów użyj fikcyjnego adresu w domenie example.test.</p>}
     </form>
     {link && <p><label>Link zaproszenia <input readOnly value={link} /></label><br />Skopiuj link i przekaż go wybranej osobie.</p>}
-    {zaproszenia.length > 0 && <><h3>Aktywne zaproszenia</h3><ul>{zaproszenia.map(z => <li key={z.id}>Zaproszenie ({new Date(z.utworzone).toLocaleDateString('pl-PL')}){' '}
-      <button type="button" disabled={trwa} onClick={() => void wykonaj('cofnij', z.id)}>Cofnij zaproszenie</button>
+    {zaproszenia.length > 0 && <><h3>Aktywne zaproszenia</h3><p>Numery oznaczają obecną kolejność i mogą się zmienić po odświeżeniu listy.</p><ul>{zaproszenia.map((z, i) => <li key={z.id}>Zaproszenie {i + 1} ({new Date(z.utworzone).toLocaleString('pl-PL')}){' '}
+      <button type="button" disabled={trwa} aria-label={`Cofnij zaproszenie ${i + 1}`} onClick={() => void wykonaj('cofnij', z.id)}>Cofnij zaproszenie</button>
     </li>)}</ul></>}
     {bladWysylki && <><p>Poprzednia próba mogła się powieść. Sprawdź aktywne zaproszenia; nowa próba może ponownie wysłać wiadomość.</p>
       <button type="button" disabled={trwa} onClick={() => ustawWersje(v => v + 1)}>Odśwież aktywne zaproszenia</button>{' '}
