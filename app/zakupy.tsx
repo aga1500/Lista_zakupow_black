@@ -76,10 +76,17 @@ export function Zakupy({ klient, listaId, wroc }: { klient: SupabaseClient; list
   async function zakoncz(potwierdzBraki: boolean) {
     ustawKonczenie(true); ustawBladKonczenia('');
     try {
-      const { data, error } = await klient.rpc('zakoncz_zakupy', { wybrana_lista: listaId, potwierdz_braki: potwierdzBraki });
+      const sesja = await klient.auth.getSession();
+      if (sesja.error || !sesja.data.session) throw sesja.error ?? new Error();
+      const klucz = `zakonczenie-zakupow:${sesja.data.session.user.id}:${listaId}`;
+      let operacja = sessionStorage.getItem(klucz);
+      if (!operacja) { operacja = crypto.randomUUID(); sessionStorage.setItem(klucz, operacja); }
+      const { data, error } = await klient.rpc('zakoncz_zakupy', { wybrana_lista: listaId, operacja_wejscie: operacja, potwierdz_braki: potwierdzBraki });
       if (error || !data) throw error ?? new Error();
       if (data.status === 'braki') { ustawPotwierdzenie(true); return; }
+      if (data.status === 'zastapiono') { sessionStorage.removeItem(klucz); ustawPotwierdzenie(false); ustawBladKonczenia('Poprzednie zakończenie zapisano, ale od tego czasu zapisano nowsze zakupy. Sprawdź historię.'); return; }
       if (data.status !== 'zakonczono') throw new Error();
+      sessionStorage.removeItem(klucz);
       ustawPotwierdzenie(false); ustawZakonczone(true);
     } catch { ustawBladKonczenia('Nie udało się potwierdzić zakończenia zakupów. Sprawdź stan listy i historii przed ponowieniem.'); }
     finally { ustawKonczenie(false); }
