@@ -63,7 +63,7 @@ export function Kolejnosc({ klient, listaId, wroc }: { klient: SupabaseClient; l
         ustawKategorie(stare => stare.map(k => k.id === zamiar.kategoriaId ? { ...k, wersja_kolejnosci: wynik.data.wersja, produkty: [...k.produkty].sort((a, b) => pozycje.get(a.id)! - pozycje.get(b.id)!) } : k));
       }
       ustawRuch(null); ustawKonflikt(null); ustawKomunikat('Kolejność została zapisana.');
-    } catch { ustawBlad('Nie udało się zapisać kolejności. Spróbuj ponownie.'); }
+    } catch { ustawBlad('Nie udało się potwierdzić zapisu kolejności. Odśwież stan lub ponów zapis.'); }
     finally { ustawTrwa(false); }
   }
   function wykonaj(rodzaj: Ruch['rodzaj'], id: string, cel: string, kategoriaId?: string) {
@@ -103,7 +103,7 @@ export function Kolejnosc({ klient, listaId, wroc }: { klient: SupabaseClient; l
       </li>)}</ol>
     </li>)}</ol>}
     {blad && <p role="alert">{blad}</p>}{komunikat && <p role="status">{komunikat}</p>}
-    {konflikt !== null && ruch && <div role="alert"><p>Kolejność została zmieniona w innej sesji. Czy chcesz nadpisać nowszą kolejność?</p>
+    {konflikt !== null && ruch && <div role="alert"><p>Kolejność zmieniła się od ostatniego odczytu. Czy chcesz nadpisać nowszą kolejność?</p>
       <button type="button" disabled={trwa} onClick={() => void zapisz(ruch, konflikt)}>Nadpisz kolejność</button>{' '}
       <button type="button" disabled={trwa} onClick={() => { ustawRuch(null); ustawKonflikt(null); ustawOdswiezenie(v => v + 1); }}>Odrzuć i odśwież</button>
     </div>}
