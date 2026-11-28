@@ -76,7 +76,7 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
       <button type="button" disabled={trwa} onClick={() => void wczytaj()}>Utwórz prywatną kopię</button>{' '}
       <button type="button" disabled={trwa} onClick={() => { ustawDoWczytania(null); przyciskWczytania.current?.focus(); }}>Anuluj</button>
     </div>}
-    {blad && <p role="alert">{blad} <button type="button" disabled={trwa} onClick={() => { if (bladWczytania) window.location.reload(); else { ustawBlad(''); ustawWersje(v => v + 1); } }}>{bladWczytania ? 'Odśwież stronę' : 'Odśwież historię'}</button></p>}
+    {blad && <p role="alert">{blad} <button type="button" disabled={trwa} onClick={() => { if (bladWczytania) window.location.reload(); else { ustawBlad(''); ustawWersje(v => v + 1); przyciskZapisu.current?.focus(); } }}>{bladWczytania ? 'Odśwież stronę' : 'Odśwież historię'}</button></p>}
     {komunikat && <p role="status">{komunikat}</p>}
   </section>;
 }
