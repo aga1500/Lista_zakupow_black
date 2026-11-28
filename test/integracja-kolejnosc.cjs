@@ -48,7 +48,7 @@ test('kolejność wspólna, konflikty, uprawnienia i niezmienność historii', a
   assert.equal((await ustaw(a, kat.wersja_kolejnosci, [p, q])).data?.status, 'konflikt');
   const aktualna = stanPo[0].wersja_kolejnosci;
   assert.equal((await ustaw(a, aktualna, [p, drugaKat.produkty[0].id])).data?.status, 'zmieniony_zakres');
-  const snap = await a.rpc('zapisz_kopie_historii', { wybrana_lista: lista.data });
+  const snap = await a.rpc('zapisz_kopie_historii', { wybrana_lista: lista.data, operacja_wejscie: randomUUID() });
   const historiaPrzed = await a.from('historia_list').select('dane').eq('id', snap.data.id).single();
   assert.equal((await ustaw(a, aktualna, [p, q])).data?.status, 'zapisano');
   const historiaPo = await a.from('historia_list').select('dane').eq('id', snap.data.id).single();

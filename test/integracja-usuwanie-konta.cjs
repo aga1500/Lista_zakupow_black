@@ -22,7 +22,7 @@ test('usunięcie konta przekazuje wspólną listę i usuwa prywatną wraz z hist
     const zap = await utworzZaproszenie(a, wspolna.data);
     assert.ok(!(await klient.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zap.data })).error);
   }
-  assert.ok(!(await a.rpc('zapisz_kopie_historii', { wybrana_lista: wspolna.data })).error);
+  assert.ok(!(await a.rpc('zapisz_kopie_historii', { wybrana_lista: wspolna.data, operacja_wejscie: randomUUID() })).error);
   const przedHistoria = await b.from('historia_list').select('dane').eq('lista_id', wspolna.data).single();
   assert.ok(!przedHistoria.error);
   const prywatna = await a.from('listy').insert({ wlasciciel: konta[0] }).select('id').single();
@@ -30,7 +30,7 @@ test('usunięcie konta przekazuje wspólną listę i usuwa prywatną wraz z hist
   const katPrywatna = await a.from('kategorie').insert({ lista_id: prywatna.data.id, nazwa: 'Test' }).select('id').single();
   assert.ok(!katPrywatna.error);
   assert.ok(!(await a.from('produkty').insert({ kategoria_id: katPrywatna.data.id, nazwa: 'Produkt prywatny' })).error);
-  assert.ok(!(await a.rpc('zapisz_kopie_historii', { wybrana_lista: prywatna.data.id })).error);
+  assert.ok(!(await a.rpc('zapisz_kopie_historii', { wybrana_lista: prywatna.data.id, operacja_wejscie: randomUUID() })).error);
   assert.ok((await anonim.rpc('usun_wlasne_konto')).error);
   const usunieto = await a.rpc('usun_wlasne_konto');
   assert.ok(!usunieto.error && usunieto.data, `Usunięcie fikcyjnego konta nie powiodło się (kod: ${usunieto.error?.code ?? 'brak'}).`);

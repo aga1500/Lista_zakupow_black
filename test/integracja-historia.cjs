@@ -23,23 +23,36 @@ test('historia, limit, dostęp, prywatna kopia i zakończenie zakupów', async (
   const edytuj = (klient, produkt, wersja, nazwa = produkt.nazwa) => klient.rpc('zapisz_produkt', { produkt_id: produkt.id, oczekiwana_wersja: wersja, nowa_nazwa: nazwa, nowy_wybor: true, nowa_jednostka: 'szt.', nowa_ilosc: 2 });
   assert.equal((await edytuj(a, p, 1)).data, true); assert.equal((await edytuj(a, q, 1)).data, true);
   assert.equal((await a.rpc('ustaw_koszyk', { produkt_id: p.id, oczekiwana_wersja: 2, nowy_stan: true })).data, true);
-  for (let i = 0; i < 5; i++) {
-    const wynik = await a.rpc('zapisz_kopie_historii', { wybrana_lista: lista });
+  const pierwszaOperacja = randomUUID();
+  const zapisyRownolegle = await Promise.all([a, a].map(klient => klient.rpc('zapisz_kopie_historii', { wybrana_lista: lista, operacja_wejscie: pierwszaOperacja })));
+  assert.ok(zapisyRownolegle.every(w => !w.error && w.data?.status === 'zapisano' && w.data.id === zapisyRownolegle[0].data.id));
+  assert.equal((await a.from('historia_list').select('id').eq('lista_id', lista)).data.length, 1);
+  assert.ok((await b.rpc('zapisz_kopie_historii', { wybrana_lista: lista, operacja_wejscie: pierwszaOperacja })).error);
+  assert.ok((await a.rpc('zapisz_kopie_historii_wewnetrznie', { wybrana_lista: lista })).error);
+  for (let i = 0; i < 4; i++) {
+    const wynik = await a.rpc('zapisz_kopie_historii', { wybrana_lista: lista, operacja_wejscie: randomUUID() });
     assert.equal(wynik.data?.status, 'zapisano');
   }
-  const limit = await b.rpc('zapisz_kopie_historii', { wybrana_lista: lista });
+  const limit = await b.rpc('zapisz_kopie_historii', { wybrana_lista: lista, operacja_wejscie: randomUUID() });
   assert.equal(limit.data?.status, 'limit');
   assert.ok((await a.from('historia_list').select('id').eq('lista_id', lista)).data.length === 5);
-  const odmowa = await c.rpc('zapisz_kopie_historii', { wybrana_lista: lista }); assert.ok(odmowa.error);
+  const odmowa = await c.rpc('zapisz_kopie_historii', { wybrana_lista: lista, operacja_wejscie: randomUUID() }); assert.ok(odmowa.error);
   assert.equal((await c.from('historia_list').select('id').eq('lista_id', lista)).data.length, 0);
   assert.ok((await c.from('historia_list').insert({ lista_id: lista })).error);
   const listaC = await c.rpc('utworz_liste_domyslna', { kategorie_wejscie: [] });
   assert.ok(!listaC.error);
-  assert.equal((await c.rpc('zapisz_kopie_historii', { wybrana_lista: listaC.data })).data?.status, 'zapisano');
+  assert.equal((await c.rpc('zapisz_kopie_historii', { wybrana_lista: listaC.data, operacja_wejscie: randomUUID() })).data?.status, 'zapisano');
+  assert.ok((await a.rpc('zapisz_kopie_historii', { wybrana_lista: listaC.data, operacja_wejscie: pierwszaOperacja })).error);
   assert.equal((await c.from('historia_list').select('numer').eq('lista_id', listaC.data).single()).data.numer, 1);
-  const rownolegle = await Promise.all([a, b].map(klient => klient.rpc('zapisz_kopie_historii', { wybrana_lista: lista, potwierdz_najstarsza: limit.data.najstarsza })));
+  const operacjeZastapienia = [randomUUID(), randomUUID()];
+  const rownolegle = await Promise.all([a, b].map((klient, i) => klient.rpc('zapisz_kopie_historii', { wybrana_lista: lista, operacja_wejscie: operacjeZastapienia[i], potwierdz_najstarsza: limit.data.najstarsza })));
   assert.equal(rownolegle.filter(r => r.data?.status === 'zapisano').length, 1);
   assert.equal(rownolegle.filter(r => r.data?.status === 'limit').length, 1);
+  const zwyciezca = rownolegle.findIndex(r => r.data?.status === 'zapisano');
+  const ponowienieZastapienia = await [a, b][zwyciezca].rpc('zapisz_kopie_historii', { wybrana_lista: lista, operacja_wejscie: operacjeZastapienia[zwyciezca], potwierdz_najstarsza: limit.data.najstarsza });
+  assert.deepEqual(ponowienieZastapienia.data, rownolegle[zwyciezca].data);
+  assert.equal((await a.from('historia_list').select('id').eq('lista_id', lista)).data.length, 5);
+  assert.equal((await a.rpc('zapisz_kopie_historii', { wybrana_lista: lista, operacja_wejscie: pierwszaOperacja })).data?.status, 'usunieto');
   const przed = await b.from('historia_list').select('id,rodzaj,dzien,numer,dane').eq('lista_id', lista);
   assert.equal(przed.data.length, 5);
   assert.equal(new Set(przed.data.map(h => h.numer)).size, 5);
@@ -78,6 +91,7 @@ test('historia, limit, dostęp, prywatna kopia i zakończenie zakupów', async (
   assert.equal((await a.from('historia_list').select('id').eq('lista_id', lista).eq('rodzaj', 'ostatnia')).data.length, 1);
   assert.equal((await b.rpc('odbierz_dostep', { wybrana_lista: lista, uczestnik: konta[1] })).data, false);
   assert.equal((await a.rpc('odbierz_dostep', { wybrana_lista: lista, uczestnik: konta[1] })).data, true);
+  assert.ok((await b.rpc('zapisz_kopie_historii', { wybrana_lista: lista, operacja_wejscie: randomUUID() })).error);
   assert.equal((await b.from('historia_list').select('id').eq('lista_id', lista)).data.length, 0);
   assert.ok((await b.rpc('wczytaj_historie', { historia_id: przedZapisem.id, operacja_wejscie: operacja })).error);
   for (const klient of [a, b, c]) await klient.auth.signOut({ scope: 'local' });

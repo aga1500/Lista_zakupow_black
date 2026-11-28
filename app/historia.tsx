@@ -30,10 +30,17 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
   async function zapisz(najstarsza?: string) {
     ustawTrwa(true); ustawBlad(''); ustawBladWczytania(false); ustawKomunikat('');
     try {
-      const { data, error } = await klient.rpc('zapisz_kopie_historii', { wybrana_lista: listaId, potwierdz_najstarsza: najstarsza ?? null });
+      const sesja = await klient.auth.getSession();
+      if (sesja.error || !sesja.data.session) throw sesja.error ?? new Error();
+      const klucz = `zapis-historii:${sesja.data.session.user.id}:${listaId}`;
+      let operacja = sessionStorage.getItem(klucz);
+      if (!operacja) { operacja = crypto.randomUUID(); sessionStorage.setItem(klucz, operacja); }
+      const { data, error } = await klient.rpc('zapisz_kopie_historii', { wybrana_lista: listaId, operacja_wejscie: operacja, potwierdz_najstarsza: najstarsza ?? null });
       if (error || !data) throw error ?? new Error();
       if (data.status === 'limit') { ustawLimit(data.najstarsza); return; }
+      if (data.status === 'usunieto') { sessionStorage.removeItem(klucz); ustawLimit(null); ustawBlad('Poprzednio zapisana kopia nie jest już dostępna. Odśwież historię przed nowym zapisem.'); return; }
       if (data.status !== 'zapisano') throw new Error();
+      sessionStorage.removeItem(klucz);
       ustawLimit(null); ustawKomunikat('Lista została zapisana w historii.'); ustawWersje(v => v + 1);
     } catch { ustawBlad('Nie udało się potwierdzić zapisu listy w historii. Odśwież historię i sprawdź jej stan przed ponowieniem.'); }
     finally { ustawTrwa(false); }
