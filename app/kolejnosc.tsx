@@ -111,7 +111,7 @@ export function Kolejnosc({ klient, listaId, wroc }: { klient: SupabaseClient; l
     </li>)}</ol>}
     {blad && <p role="alert">{blad}</p>}{komunikat && <p role="status">{komunikat}</p>}
     {konflikt !== null && ruch && <div role="alert"><p>Kolejność zmieniła się od ostatniego odczytu. Czy chcesz nadpisać nowszą kolejność?</p>
-      <button type="button" disabled={trwa} onClick={() => void zapisz(ruch, konflikt)}>Nadpisz kolejność</button>{' '}
+      <button type="button" disabled={trwa} onClick={e => { przywrocFokus.current = e.detail === 0; void zapisz(ruch, konflikt); }}>Nadpisz kolejność</button>{' '}
       <button type="button" disabled={trwa} onClick={() => { ustawRuch(null); ustawKonflikt(null); ustawOdswiezenie(v => v + 1); }}>Odrzuć i odśwież</button>
     </div>}
     {zmienionyZakres && <p role="alert">Lista elementów się zmieniła. Odśwież kolejność i wykonaj ruch ponownie.</p>}
