@@ -50,6 +50,21 @@ export function Zakupy({ klient, listaId, wroc }: { klient: SupabaseClient; list
   const [konczenie, ustawKonczenie] = useState(false);
   const [zakonczone, ustawZakonczone] = useState(false);
   const [bladKonczenia, ustawBladKonczenia] = useState('');
+  const [stanProby, ustawStanProby] = useState<'sprawdzanie' | 'brak' | 'oczekuje' | 'blad'>('sprawdzanie');
+  useEffect(() => {
+    let aktywne = true;
+    async function sprawdzProbe() {
+      try {
+        const sesja = await klient.auth.getSession();
+        if (sesja.error || !sesja.data.session) throw sesja.error ?? new Error();
+        const klucz = `zakonczenie-zakupow:${sesja.data.session.user.id}:${listaId}`;
+        const oczekuje = Boolean(sessionStorage.getItem(klucz));
+        if (aktywne) ustawStanProby(oczekuje ? 'oczekuje' : 'brak');
+      } catch { if (aktywne) ustawStanProby('blad'); }
+    }
+    void sprawdzProbe();
+    return () => { aktywne = false; };
+  }, [klient, listaId]);
   useEffect(() => {
     let aktywne = true;
     async function wczytaj() {
@@ -83,19 +98,34 @@ export function Zakupy({ klient, listaId, wroc }: { klient: SupabaseClient; list
       if (!operacja) { operacja = crypto.randomUUID(); sessionStorage.setItem(klucz, operacja); }
       const { data, error } = await klient.rpc('zakoncz_zakupy', { wybrana_lista: listaId, operacja_wejscie: operacja, potwierdz_braki: potwierdzBraki });
       if (error || !data) throw error ?? new Error();
-      if (data.status === 'braki') { ustawPotwierdzenie(true); return; }
-      if (data.status === 'zastapiono') { sessionStorage.removeItem(klucz); ustawPotwierdzenie(false); ustawBladKonczenia('Poprzednie zakończenie zapisano, ale od tego czasu zapisano nowsze zakupy. Sprawdź historię.'); return; }
+      if (data.status === 'braki') { sessionStorage.removeItem(klucz); ustawStanProby('brak'); ustawPotwierdzenie(true); return; }
+      if (data.status === 'zastapiono') { sessionStorage.removeItem(klucz); ustawStanProby('brak'); ustawPotwierdzenie(false); ustawBladKonczenia('Poprzednie zakończenie zapisano, ale od tego czasu zapisano nowsze zakupy. Sprawdź historię.'); return; }
       if (data.status !== 'zakonczono') throw new Error();
       sessionStorage.removeItem(klucz);
+      ustawStanProby('brak');
       ustawPotwierdzenie(false); ustawZakonczone(true);
-    } catch { ustawBladKonczenia('Nie udało się potwierdzić zakończenia zakupów. Sprawdź stan listy i historii przed ponowieniem.'); }
+    } catch { ustawStanProby('oczekuje'); ustawPotwierdzenie(false); ustawBladKonczenia('Nie udało się potwierdzić zakończenia zakupów. Sprawdź stan listy i historii przed ponowieniem.'); }
     finally { ustawKonczenie(false); }
   }
   const grupy = podzielZakupy(kategorie) as { wszystkie: Kategoria[]; brakujace: Kategoria[]; wKoszyku: Kategoria[] };
   function pokaz(dane: Kategoria[]) {
-    return dane.map(k => <section key={k.id}><h4>{k.nazwa}</h4><ul>{k.produkty.map(p => <Pozycja key={p.id} produkt={p} klient={klient} poZapisie={poZapisie} onNiezapisane={onNiezapisane} onTrwajace={onTrwajace} blokada={konczenie || zakonczone} />)}</ul></section>);
+    return dane.map(k => <section key={k.id}><h4>{k.nazwa}</h4><ul>{k.produkty.map(p => <Pozycja key={p.id} produkt={p} klient={klient} poZapisie={poZapisie} onNiezapisane={onNiezapisane} onTrwajace={onTrwajace} blokada={konczenie || zakonczone || stanProby !== 'brak'} />)}</ul></section>);
   }
   return <section><h2>Zakupy</h2>
+    {stanProby === 'sprawdzanie' && <p>Sprawdzanie poprzedniego zakończenia…</p>}
+    {stanProby === 'blad' && <p role="alert">Nie można sprawdzić poprzedniego zakończenia. Odśwież stronę i spróbuj ponownie.</p>}
+    {stanProby === 'oczekuje' && !zakonczone && <div role="alert"><p>Poprzednie zakończenie nie zostało potwierdzone. Sprawdź historię przed dalszymi zakupami. Ponowienie może zakończyć poprzednią próbę.</p>
+      <button type="button" disabled={konczenie} onClick={() => void zakoncz(false)}>Ponów poprzednie zakończenie</button>{' '}
+      <button type="button" disabled={konczenie} onClick={async () => {
+        try {
+          const sesja = await klient.auth.getSession();
+          if (sesja.error || !sesja.data.session) throw sesja.error ?? new Error();
+          sessionStorage.removeItem(`zakonczenie-zakupow:${sesja.data.session.user.id}:${listaId}`);
+          ustawStanProby('brak'); ustawBladKonczenia(''); ustawWersje(v => v + 1);
+        } catch { ustawBladKonczenia('Nie można rozpocząć nowych zakupów. Spróbuj ponownie.'); }
+      }}>Sprawdziłem stan — rozpocznij nowe zakupy</button>
+      <p>Nowe zakończenie może powtórzyć wcześniejszą operację, jeśli nadal jest wykonywana.</p>
+    </div>}
     {stan === 'laduje' && <p>Wczytywanie zakupów…</p>}
     {stan === 'blad' && <><p role="alert">Nie udało się wczytać zakupów.</p><button onClick={() => ustawWersje(v => v + 1)}>Spróbuj ponownie</button></>}
     {stan === 'gotowe' && !zakonczone && <>
@@ -108,7 +138,7 @@ export function Zakupy({ klient, listaId, wroc }: { klient: SupabaseClient; list
       <p><button type="button" disabled={grupy.wszystkie.length === 0} onClick={() => ustawSprawdzone(true)}>Sprawdź, czego brakuje</button>{' '}
       <button type="button" disabled={trwajace.length > 0 || konczenie} onClick={() => { ustawNiezapisane([]); ustawWersje(v => v + 1); }}>Odśwież listę</button></p>
       {niezapisane.length > 0 && <p role="alert">Najpierw zapisz lub odśwież niepotwierdzone oznaczenia koszyka.</p>}
-      <button type="button" disabled={konczenie || niezapisane.length > 0 || grupy.wszystkie.length === 0} onClick={() => {
+      <button type="button" disabled={konczenie || stanProby !== 'brak' || niezapisane.length > 0 || grupy.wszystkie.length === 0} onClick={() => {
         if (grupy.brakujace.length) ustawPotwierdzenie(true); else void zakoncz(false);
       }}>Zakończ zakupy</button>
       {potwierdzenie && <div role="alert"><p>Nie wszystkie wybrane produkty są w koszyku. Czy zakończyć zakupy z brakami?</p>
