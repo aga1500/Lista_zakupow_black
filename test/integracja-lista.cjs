@@ -53,3 +53,32 @@ test('listy domyślne: izolacja kont, kopia, ponowne logowanie i wycofanie błę
   assert.equal(po.data.length, przed.data.length);
   await a.auth.signOut({ scope: 'local' }); await c.auth.signOut({ scope: 'local' });
 });
+
+test('równoczesne tworzenie listy domyślnej przez dwie sesje pozostawia jedną listę', async () => {
+  const { url, kluczPubliczny } = konfiguracjaTestowa(process.env);
+  const nowy = () => createClient(url, kluczPubliczny, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const pierwsza = nowy(); const druga = nowy();
+  const haslo = `Test-${randomUUID()}-aA1!`;
+  const email = `test-${randomUUID()}@example.com`;
+  const rejestracja = await pierwsza.auth.signUp({ email, password: haslo });
+  assert.ok(!rejestracja.error && rejestracja.data.session, 'Nie udało się utworzyć konta testowego.');
+  assert.ok(!(await druga.auth.signInWithPassword({ email, password: haslo })).error, 'Nie udało się otworzyć drugiej sesji.');
+  const warianty = ['Pierwsza kategoria', 'Druga kategoria'];
+  const wyniki = await Promise.all([pierwsza, druga].map((klient, i) => klient.rpc('utworz_liste_domyslna', {
+    kategorie_wejscie: [{ nazwa: warianty[i], produkty: ['Produkt testowy'] }]
+  })));
+  const udane = wyniki.filter(wynik => !wynik.error);
+  const odrzucone = wyniki.filter(wynik => wynik.error);
+  assert.equal(udane.length, 1, 'Dokładnie jedna próba powinna się powieść.');
+  assert.equal(odrzucone.length, 1, 'Druga próba powinna zostać odrzucona.');
+  const listy = await pierwsza.from('listy').select('id');
+  assert.ok(!listy.error);
+  assert.deepEqual(listy.data.map(lista => lista.id), [udane[0].data]);
+  const domyslna = await druga.from('listy_domyslne').select('lista_id').single();
+  assert.ok(!domyslna.error);
+  assert.equal(domyslna.data.lista_id, udane[0].data);
+  const zawartosc = await druga.from('kategorie').select('nazwa,produkty(nazwa)').eq('lista_id', udane[0].data);
+  assert.ok(!zawartosc.error);
+  assert.deepEqual(zawartosc.data, [{ nazwa: warianty[wyniki.indexOf(udane[0])], produkty: [{ nazwa: 'Produkt testowy' }] }]);
+  await pierwsza.auth.signOut({ scope: 'local' }); await druga.auth.signOut({ scope: 'local' });
+});
