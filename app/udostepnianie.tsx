@@ -65,7 +65,10 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
         if (akcja === 'cofnij') naglowekDostepu.current?.focus();
       }
       ustawWersje(v => v + 1);
-    } catch { ustawBlad(akcja === 'utworz' ? 'Nie udało się potwierdzić utworzenia zaproszenia. Spróbuj ponownie.' : 'Nie udało się wykonać operacji. Spróbuj ponownie.'); }
+    } catch {
+      ustawBlad(akcja === 'utworz' ? 'Nie udało się potwierdzić utworzenia zaproszenia. Spróbuj ponownie.' : akcja === 'cofnij' ? 'Nie udało się potwierdzić cofnięcia zaproszenia. Odśwież stronę, aby sprawdzić jego stan.' : 'Nie udało się wykonać operacji. Spróbuj ponownie.');
+      if (akcja === 'cofnij') naglowekDostepu.current?.focus();
+    }
     finally { ustawTrwa(false); }
   }
   async function wyslijEmail(event: React.FormEvent) {
