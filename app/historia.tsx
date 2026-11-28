@@ -16,6 +16,7 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
   const [limit, ustawLimit] = useState<string | null>(null);
   const [doWczytania, ustawDoWczytania] = useState<string | null>(null);
   const przyciskWczytania = useRef<HTMLButtonElement | null>(null);
+  const przyciskZapisu = useRef<HTMLButtonElement | null>(null);
   const [wersja, ustawWersje] = useState(0);
   useEffect(() => {
     let aktywne = true;
@@ -63,10 +64,10 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
     finally { ustawTrwa(false); }
   }
   return <section><h2>Historia</h2>
-    <button type="button" disabled={trwa || limit !== null} onClick={() => void zapisz()}>Zapisz listę w historii</button>
+    <button ref={przyciskZapisu} type="button" aria-disabled={trwa || limit !== null} onClick={() => { if (!trwa && limit === null) void zapisz(); }}>Zapisz listę w historii</button>
     {limit && <div role="alert"><p>Twój limit zapisanych list się skończył. Zapisanie aktualnej listy spowoduje usunięcie najstarszej listy</p>
       <button type="button" disabled={trwa} onClick={() => void zapisz(limit)}>Potwierdź zastąpienie</button>{' '}
-      <button type="button" disabled={trwa} onClick={() => ustawLimit(null)}>Anuluj</button>
+      <button type="button" disabled={trwa} onClick={() => { ustawLimit(null); przyciskZapisu.current?.focus(); }}>Anuluj</button>
     </div>}
     {wpisy.length === 0 ? <p>Historia jest pusta.</p> : <ul>{wpisy.map(wpis => <li key={wpis.id}>{wpis.rodzaj === 'ostatnia' ? 'Ostatnia lista' : 'Zapisana lista'} — {nazwa(wpis)}{' '}
       <button type="button" aria-label={`Wczytaj ${wpis.rodzaj === 'ostatnia' ? 'ostatnią listę' : 'zapisaną listę'} ${nazwa(wpis)}`} disabled={trwa} onClick={event => { przyciskWczytania.current = event.currentTarget; ustawDoWczytania(wpis.id); }}>Wczytaj</button>
