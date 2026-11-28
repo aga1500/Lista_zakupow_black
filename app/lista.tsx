@@ -144,7 +144,7 @@ export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClie
   if (stan === 'laduje') return <p>Wczytywanie listy…</p>;
   if (stan === 'blad') return <><p role="alert">Nie udało się wczytać listy.</p><button onClick={() => ustawWersje(v => v + 1)}>Spróbuj ponownie</button></>;
   if (stan === 'wybor') return <section><h2>Rozpocznij listę</h2>
-    {dostepneListy.length > 0 && <p><label>Otwórz dostępną listę <select value="" onChange={e => ustawWybranaListe(e.target.value)}><option value="">Wybierz listę</option>{dostepneListy.map((l, i) => <option key={l.id} value={l.id}>{l.wlasciciel === konto ? 'Moja lista' : `Lista współdzielona ${i + 1}`}</option>)}</select></label></p>}
+    {dostepneListy.length > 0 && <p><label>Otwórz dostępną listę <select value="" onChange={e => ustawWybranaListe(e.target.value)}><option value="">Wybierz listę</option>{dostepneListy.map((l, i) => <option key={l.id} value={l.id}>{l.wlasciciel === konto ? `Moja lista ${i + 1}` : `Lista współdzielona ${i + 1}`}</option>)}</select></label><br />Numery oznaczają bieżącą kolejność i mogą się zmienić.</p>}
     <form onSubmit={utworz}>
     <fieldset><legend>Wybierz sposób rozpoczęcia</legend>
       <label><input type="radio" name="wariant" checked={wariant === 'wlasna'} onChange={() => ustawWariant('wlasna')} /> Własna lista</label>{' '}
@@ -158,7 +158,7 @@ export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClie
   if (zakupy) return <Zakupy klient={klient} listaId={listaId} wroc={() => { ustawZakupy(false); ustawWersje(v => v + 1); }} />;
   if (kolejnosc) return <Kolejnosc klient={klient} listaId={listaId} wroc={() => { ustawKolejnosc(false); ustawWersje(v => v + 1); }} />;
   return <section><h2>Lista zakupów</h2>{kategorie.length === 0 && <p>Lista jest pusta.</p>}
-    {dostepneListy.length > 1 && <p><label>Otwarta lista <select value={listaId} onChange={e => ustawWybranaListe(e.target.value)}>{dostepneListy.map((l, i) => <option key={l.id} value={l.id}>{l.wlasciciel === konto ? 'Moja lista' : `Lista współdzielona ${i + 1}`}</option>)}</select></label></p>}
+    {dostepneListy.length > 1 && <p><label>Otwarta lista <select value={listaId} onChange={e => ustawWybranaListe(e.target.value)}>{dostepneListy.map((l, i) => <option key={l.id} value={l.id}>{l.wlasciciel === konto ? `Moja lista ${i + 1}` : `Lista współdzielona ${i + 1}`}</option>)}</select></label><br />Numery oznaczają bieżącą kolejność i mogą się zmienić.</p>}
     <button type="button" onClick={async () => {
       ustawBlad('');
       try {
