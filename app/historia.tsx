@@ -10,6 +10,7 @@ function nazwa(wpis: Wpis) {
 export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseClient; listaId: string; otworzKopie: (id: string) => void }) {
   const [wpisy, ustawWpisy] = useState<Wpis[]>([]);
   const [blad, ustawBlad] = useState('');
+  const [bladWczytania, ustawBladWczytania] = useState(false);
   const [komunikat, ustawKomunikat] = useState('');
   const [trwa, ustawTrwa] = useState(false);
   const [limit, ustawLimit] = useState<string | null>(null);
@@ -27,7 +28,7 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
     return () => { aktywne = false; };
   }, [klient, listaId, wersja]);
   async function zapisz(najstarsza?: string) {
-    ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
+    ustawTrwa(true); ustawBlad(''); ustawBladWczytania(false); ustawKomunikat('');
     try {
       const { data, error } = await klient.rpc('zapisz_kopie_historii', { wybrana_lista: listaId, potwierdz_najstarsza: najstarsza ?? null });
       if (error || !data) throw error ?? new Error();
@@ -39,12 +40,12 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
   }
   async function wczytaj() {
     if (!doWczytania) return;
-    ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
+    ustawTrwa(true); ustawBlad(''); ustawBladWczytania(false); ustawKomunikat('');
     try {
       const { data, error } = await klient.rpc('wczytaj_historie', { historia_id: doWczytania });
       if (error || !data) throw error ?? new Error();
       ustawDoWczytania(null); otworzKopie(data);
-    } catch { ustawBlad('Nie udało się wczytać historii. Spróbuj ponownie.'); }
+    } catch { ustawBladWczytania(true); ustawBlad('Nie udało się potwierdzić wczytania. Prywatna kopia mogła powstać. Odśwież stronę i sprawdź dostępne listy przed ponowieniem.'); }
     finally { ustawTrwa(false); }
   }
   return <section><h2>Historia</h2>
@@ -60,7 +61,7 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
       <button type="button" disabled={trwa} onClick={() => void wczytaj()}>Utwórz prywatną kopię</button>{' '}
       <button type="button" disabled={trwa} onClick={() => ustawDoWczytania(null)}>Anuluj</button>
     </div>}
-    {blad && <p role="alert">{blad} <button type="button" disabled={trwa} onClick={() => { ustawBlad(''); ustawWersje(v => v + 1); }}>Odśwież historię</button></p>}
+    {blad && <p role="alert">{blad} <button type="button" disabled={trwa} onClick={() => { if (bladWczytania) window.location.reload(); else { ustawBlad(''); ustawWersje(v => v + 1); } }}>{bladWczytania ? 'Odśwież stronę' : 'Odśwież historię'}</button></p>}
     {komunikat && <p role="status">{komunikat}</p>}
   </section>;
 }
