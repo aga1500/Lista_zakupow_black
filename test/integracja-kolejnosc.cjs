@@ -61,5 +61,42 @@ test('kolejność wspólna, konflikty, uprawnienia i niezmienność historii', a
   assert.equal((await b.rpc('odbierz_dostep', { wybrana_lista: lista.data, uczestnik: konta[1] })).data, false);
   assert.equal((await a.rpc('odbierz_dostep', { wybrana_lista: lista.data, uczestnik: konta[1] })).data, true);
   assert.ok((await zamiana(b, wersjaListy + 2, [idB, idA])).error);
+  assert.ok((await ustaw(b, poKonflikcie.data.wersja, [q, p])).error, 'Uczestnik po odebraniu dostępu nie może zmieniać kolejności produktów.');
   for (const klient of [a, b, c]) await klient.auth.signOut({ scope: 'local' });
+});
+
+test('równoczesne zmiany kolejności zachowują zwycięską wersję', async () => {
+  const { url, kluczPubliczny } = konfiguracjaTestowa(process.env);
+  const nowy = () => createClient(url, kluczPubliczny, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const a = nowy(), b = nowy(), haslo = `Test-${randomUUID()}-aA1!`;
+  for (const klient of [a, b]) {
+    const konto = await klient.auth.signUp({ email: `test-${randomUUID()}@example.com`, password: haslo });
+    assert.ok(!konto.error && konto.data.session);
+  }
+  const lista = await a.rpc('utworz_liste_domyslna', { kategorie_wejscie: [{ nazwa: 'A', produkty: ['A1', 'A2', 'A3'] }, { nazwa: 'B', produkty: [] }, { nazwa: 'C', produkty: [] }] });
+  assert.ok(!lista.error);
+  const zaproszenie = await utworzZaproszenie(a, lista.data);
+  assert.ok(!zaproszenie.error && !(await b.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zaproszenie.data })).error);
+  const kategorie = await a.from('kategorie').select('id,kolejnosc,wersja_kolejnosci,produkty(id,kolejnosc)').eq('lista_id', lista.data).order('kolejnosc');
+  const wersjaListy = await a.from('listy').select('wersja_kolejnosci').eq('id', lista.data).single();
+  assert.ok(!kategorie.error && !wersjaListy.error);
+  const [katA, katB, katC] = kategorie.data;
+  const wariantyKategorii = [[katB.id, katA.id, katC.id], [katA.id, katC.id, katB.id]];
+  const wynikiKategorii = await Promise.all([a, b].map((klient, i) => klient.rpc('ustaw_kolejnosc_kategorii', { wybrana_lista: lista.data, oczekiwana_wersja: wersjaListy.data.wersja_kolejnosci, kolejnosc_id: wariantyKategorii[i] })));
+  assert.ok(wynikiKategorii.every(wynik => !wynik.error));
+  assert.deepEqual(wynikiKategorii.map(wynik => wynik.data.status).sort(), ['konflikt', 'zapisano']);
+  const zwyciezcaKategorii = wynikiKategorii.findIndex(wynik => wynik.data.status === 'zapisano');
+  const wynikKategorii = await b.from('kategorie').select('id').eq('lista_id', lista.data).order('kolejnosc');
+  assert.ok(!wynikKategorii.error);
+  assert.deepEqual(wynikKategorii.data.map(kategoria => kategoria.id), wariantyKategorii[zwyciezcaKategorii]);
+  const produkty = katA.produkty.sort((x, y) => x.kolejnosc - y.kolejnosc).map(produkt => produkt.id);
+  const wariantyProduktow = [[produkty[1], produkty[0], produkty[2]], [produkty[0], produkty[2], produkty[1]]];
+  const wynikiProduktow = await Promise.all([a, b].map((klient, i) => klient.rpc('ustaw_kolejnosc_produktow', { wybrana_kategoria: katA.id, oczekiwana_wersja: katA.wersja_kolejnosci, kolejnosc_id: wariantyProduktow[i] })));
+  assert.ok(wynikiProduktow.every(wynik => !wynik.error));
+  assert.deepEqual(wynikiProduktow.map(wynik => wynik.data.status).sort(), ['konflikt', 'zapisano']);
+  const zwyciezcaProduktow = wynikiProduktow.findIndex(wynik => wynik.data.status === 'zapisano');
+  const wynikProduktow = await b.from('produkty').select('id').eq('kategoria_id', katA.id).order('kolejnosc');
+  assert.ok(!wynikProduktow.error);
+  assert.deepEqual(wynikProduktow.data.map(produkt => produkt.id), wariantyProduktow[zwyciezcaProduktow]);
+  await a.auth.signOut({ scope: 'local' }); await b.auth.signOut({ scope: 'local' });
 });
