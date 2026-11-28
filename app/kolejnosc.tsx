@@ -24,6 +24,8 @@ export function Kolejnosc({ klient, listaId, wroc }: { klient: SupabaseClient; l
   const [zmienionyZakres, ustawZmienionyZakres] = useState(false);
   const [odswiezenie, ustawOdswiezenie] = useState(0);
   const przeciagany = useRef<{ rodzaj: 'kategorie' | 'produkty'; id: string; kategoriaId?: string } | null>(null);
+  const naglowek = useRef<HTMLHeadingElement | null>(null);
+  const przywrocFokus = useRef(false);
 
   useEffect(() => {
     let aktywne = true;
@@ -64,9 +66,13 @@ export function Kolejnosc({ klient, listaId, wroc }: { klient: SupabaseClient; l
       }
       ustawRuch(null); ustawKonflikt(null); ustawKomunikat('Kolejność została zapisana.');
     } catch { ustawBlad('Nie udało się potwierdzić zapisu kolejności. Odśwież stan lub ponów zapis.'); }
-    finally { ustawTrwa(false); }
+    finally {
+      ustawTrwa(false);
+      if (przywrocFokus.current && document.activeElement === document.body) naglowek.current?.focus();
+      przywrocFokus.current = false;
+    }
   }
-  function wykonaj(rodzaj: Ruch['rodzaj'], id: string, cel: string, kategoriaId?: string) {
+  function wykonaj(rodzaj: Ruch['rodzaj'], id: string, cel: string, kategoriaId?: string, klawiatura = false) {
     if (trwa || ruch) return;
     const kategoria = kategorie.find(k => k.id === kategoriaId);
     const elementy = rodzaj === 'kategorie' ? kategorie : kategoria?.produkty ?? [];
@@ -74,6 +80,7 @@ export function Kolejnosc({ klient, listaId, wroc }: { klient: SupabaseClient; l
     if (z < 0 || na < 0 || z === na) return;
     const ids = przestaw(elementy, z, na).map(x => x.id);
     const zamiar: Ruch = { rodzaj, kategoriaId, ids, wersja: rodzaj === 'kategorie' ? wersjaListy : kategoria!.wersja_kolejnosci };
+    przywrocFokus.current = klawiatura;
     void zapisz(zamiar, zamiar.wersja);
   }
   function uchwyt(rodzaj: Ruch['rodzaj'], id: string, nazwa: string, kategoriaId?: string) {
@@ -90,16 +97,16 @@ export function Kolejnosc({ klient, listaId, wroc }: { klient: SupabaseClient; l
       }} onPointerCancel={() => { przeciagany.current = null; }}>Przeciągnij</button>;
   }
   const zablokowane = trwa || ruch !== null;
-  return <section><h2>Kolejność kategorii i produktów</h2>
+  return <section><h2 ref={naglowek} tabIndex={-1}>Kolejność kategorii i produktów</h2>
     <p>Przeciągnij uchwyt albo użyj przycisków „W górę” i „W dół”.</p>
     {ladowanie ? <p>Wczytywanie kolejności…</p> : <ol>{kategorie.map((k, i) => <li key={k.id} data-kategoria={k.id}>
       <h3>{k.nazwa}</h3>{uchwyt('kategorie', k.id, `kategorię ${k.nazwa}`)}{' '}
-      <button type="button" aria-label={`Przesuń kategorię ${k.nazwa} w górę`} disabled={zablokowane || i === 0} onClick={() => wykonaj('kategorie', k.id, kategorie[i - 1].id)}>W górę</button>{' '}
-      <button type="button" aria-label={`Przesuń kategorię ${k.nazwa} w dół`} disabled={zablokowane || i === kategorie.length - 1} onClick={() => wykonaj('kategorie', k.id, kategorie[i + 1].id)}>W dół</button>
+      <button type="button" aria-label={`Przesuń kategorię ${k.nazwa} w górę`} disabled={zablokowane || i === 0} onClick={e => wykonaj('kategorie', k.id, kategorie[i - 1].id, undefined, e.detail === 0)}>W górę</button>{' '}
+      <button type="button" aria-label={`Przesuń kategorię ${k.nazwa} w dół`} disabled={zablokowane || i === kategorie.length - 1} onClick={e => wykonaj('kategorie', k.id, kategorie[i + 1].id, undefined, e.detail === 0)}>W dół</button>
       <ol>{k.produkty.map((p, j) => <li key={p.id} data-produkt={p.id}>
         {p.nazwa} {uchwyt('produkty', p.id, `produkt ${p.nazwa}`, k.id)}{' '}
-        <button type="button" aria-label={`Przesuń produkt ${p.nazwa} w górę`} disabled={zablokowane || j === 0} onClick={() => wykonaj('produkty', p.id, k.produkty[j - 1].id, k.id)}>W górę</button>{' '}
-        <button type="button" aria-label={`Przesuń produkt ${p.nazwa} w dół`} disabled={zablokowane || j === k.produkty.length - 1} onClick={() => wykonaj('produkty', p.id, k.produkty[j + 1].id, k.id)}>W dół</button>
+        <button type="button" aria-label={`Przesuń produkt ${p.nazwa} w górę`} disabled={zablokowane || j === 0} onClick={e => wykonaj('produkty', p.id, k.produkty[j - 1].id, k.id, e.detail === 0)}>W górę</button>{' '}
+        <button type="button" aria-label={`Przesuń produkt ${p.nazwa} w dół`} disabled={zablokowane || j === k.produkty.length - 1} onClick={e => wykonaj('produkty', p.id, k.produkty[j + 1].id, k.id, e.detail === 0)}>W dół</button>
       </li>)}</ol>
     </li>)}</ol>}
     {blad && <p role="alert">{blad}</p>}{komunikat && <p role="status">{komunikat}</p>}
