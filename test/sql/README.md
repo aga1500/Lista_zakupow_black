@@ -24,3 +24,7 @@ npx supabase stop --project-id moje_zakupy_rollback
 ```
 
 Zatrzymanie pozostawia lokalny wolumen. Testy nie są uruchamiane przez `npm test`; wymagają osobnego stosu i jawnego uruchomienia. Nie kopiuj konfiguracji ani danych produkcyjnych do katalogu testowego.
+
+## Równoczesne odebranie dostępu F05
+
+Test `test/integracja-odebranie-rownoczesnie.cjs` wymaga tego samego osobnego stosu `moje_zakupy_rollback` na porcie 60321, aktualnych migracji oraz ustawień `APP_ENV`, `SUPABASE_URL` i `SUPABASE_PUBLISHABLE_KEY` dla lokalnego środowiska testowego. Uruchom go osobno poleceniem `node --test test/integracja-odebranie-rownoczesnie.cjs`, bez innych użytkowników i równoległych testów. Test korzysta z uprawnień administratora w lokalnym kontenerze, tworzy fikcyjne konta i tymczasowe wyzwalacze; nie nadaje się do bazy z prawdziwymi danymi. Utworzone dane pozostają w lokalnej bazie.
