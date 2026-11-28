@@ -45,7 +45,7 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
       sessionStorage.removeItem(klucz);
       ustawLimit(null); ustawKomunikat('Lista została zapisana w historii.'); ustawWersje(v => v + 1);
     } catch { ustawBlad('Nie udało się potwierdzić zapisu listy w historii. Odśwież historię i sprawdź jej stan przed ponowieniem.'); }
-    finally { ustawTrwa(false); }
+    finally { ustawTrwa(false); if (najstarsza) przyciskZapisu.current?.focus(); }
   }
   async function wczytaj() {
     if (!doWczytania) return;
