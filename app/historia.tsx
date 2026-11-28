@@ -34,7 +34,7 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
       if (data.status === 'limit') { ustawLimit(data.najstarsza); return; }
       if (data.status !== 'zapisano') throw new Error();
       ustawLimit(null); ustawKomunikat('Lista została zapisana w historii.'); ustawWersje(v => v + 1);
-    } catch { ustawBlad('Nie udało się zapisać listy w historii. Spróbuj ponownie.'); }
+    } catch { ustawBlad('Nie udało się potwierdzić zapisu listy w historii. Odśwież historię i sprawdź jej stan przed ponowieniem.'); }
     finally { ustawTrwa(false); }
   }
   async function wczytaj() {
@@ -60,7 +60,7 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
       <button type="button" disabled={trwa} onClick={() => void wczytaj()}>Utwórz prywatną kopię</button>{' '}
       <button type="button" disabled={trwa} onClick={() => ustawDoWczytania(null)}>Anuluj</button>
     </div>}
-    {blad && <p role="alert">{blad} <button type="button" disabled={trwa} onClick={() => ustawWersje(v => v + 1)}>Odśwież historię</button></p>}
+    {blad && <p role="alert">{blad} <button type="button" disabled={trwa} onClick={() => { ustawBlad(''); ustawWersje(v => v + 1); }}>Odśwież historię</button></p>}
     {komunikat && <p role="status">{komunikat}</p>}
   </section>;
 }
