@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 type Wpis = { id: string; rodzaj: 'ostatnia' | 'zapisana'; dzien: string; numer: number; utworzono: string };
@@ -15,6 +15,7 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
   const [trwa, ustawTrwa] = useState(false);
   const [limit, ustawLimit] = useState<string | null>(null);
   const [doWczytania, ustawDoWczytania] = useState<string | null>(null);
+  const przyciskWczytania = useRef<HTMLButtonElement | null>(null);
   const [wersja, ustawWersje] = useState(0);
   useEffect(() => {
     let aktywne = true;
@@ -68,11 +69,11 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
       <button type="button" disabled={trwa} onClick={() => ustawLimit(null)}>Anuluj</button>
     </div>}
     {wpisy.length === 0 ? <p>Historia jest pusta.</p> : <ul>{wpisy.map(wpis => <li key={wpis.id}>{wpis.rodzaj === 'ostatnia' ? 'Ostatnia lista' : 'Zapisana lista'} — {nazwa(wpis)}{' '}
-      <button type="button" disabled={trwa} onClick={() => ustawDoWczytania(wpis.id)}>Wczytaj</button>
+      <button type="button" aria-label={`Wczytaj ${wpis.rodzaj === 'ostatnia' ? 'ostatnią listę' : 'zapisaną listę'} ${nazwa(wpis)}`} disabled={trwa} onClick={event => { przyciskWczytania.current = event.currentTarget; ustawDoWczytania(wpis.id); }}>Wczytaj</button>
     </li>)}</ul>}
     {doWczytania && <div role="alert"><p>Wczytanie utworzy prywatną kopię listy. Obecna lista pozostałych uczestników pozostanie bez zmian.</p>
       <button type="button" disabled={trwa} onClick={() => void wczytaj()}>Utwórz prywatną kopię</button>{' '}
-      <button type="button" disabled={trwa} onClick={() => ustawDoWczytania(null)}>Anuluj</button>
+      <button type="button" disabled={trwa} onClick={() => { ustawDoWczytania(null); przyciskWczytania.current?.focus(); }}>Anuluj</button>
     </div>}
     {blad && <p role="alert">{blad} <button type="button" disabled={trwa} onClick={() => { if (bladWczytania) window.location.reload(); else { ustawBlad(''); ustawWersje(v => v + 1); } }}>{bladWczytania ? 'Odśwież stronę' : 'Odśwież historię'}</button></p>}
     {komunikat && <p role="status">{komunikat}</p>}
