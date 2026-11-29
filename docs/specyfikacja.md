@@ -84,6 +84,7 @@ F00 fundament; F01 konto; F02 lista domyślna; F03 produkty i jednostki; F04 zak
 - DEC-25: odebranie uczestnikowi dostępu automatycznie cofa niewykorzystane zaproszenia utworzone przez tego uczestnika do tej listy (decyzja właścicielki, 22.11.2026).
 - DEC-26: dzienna numeracja nazw historii jest liczona osobno dla każdej listy według czasu polskiego (decyzja właścicielki, 22.11.2026).
 - DEC-27: przy konflikcie jednoczesnego przestawiania tych samych kategorii albo produktów druga osoba otrzymuje ostrzeżenie i decyduje, czy nadpisać nowszą kolejność (decyzja właścicielki, 22.11.2026).
+- DEC-28: ekran wyboru produktów korzysta z przycisków plus i minus; krok wynosi 1 dla sztuk i 0,1 dla kilogramów. Jednostkę można zmienić przy każdym produkcie, a nowy produkt domyślnie ma jednostkę szt. Po wyborze dostępny jest osobny podgląd listy, z którego można przejść do zakupów, wrócić do produktów lub otworzyć udostępnianie. Główne widoki mają dolną nawigację Produkty, Moja lista i Zakupy (decyzja właścicielki, 29.11.2026).
 - A1: sztuki dodatnie całkowite; kilogramy dopuszczają ułamki, np. 0,5. A2: kolejność wspólna. A3: historia jest niezmienną kopią przy edycji wczytanej listy. A4: błąd zapisu zachowuje wpisy i nie pokazuje sukcesu. A5: dostęp po zalogowaniu i zaproszeniu. A1–A5 zaakceptowane przez właściciela 15.11.2026.
 
 ## 12. Pytania otwarte i ryzyka

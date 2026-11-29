@@ -8,7 +8,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { width: min(100%, 680px); min-height: 100vh; margin: auto; padding: 24px 20px 80px; background: #0b0d0e; }
+main { width: min(100%, 600px); min-height: 100vh; margin: auto; padding: 28px 20px calc(120px + env(safe-area-inset-bottom)); background: #0b0d0e; }
 .app-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 38px; }
 .app-header h1 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: .14em; }
 .app-header h1 span { color: #44d17a; }
@@ -38,10 +38,36 @@ ul, ol { padding-left: 24px; }
 .kategoria > ul > li, .panel > ul > li { padding: 12px 0; border-top: 1px solid #343a3e; }
 .produkt form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 10px 12px; }
 .produkt form > label:first-child, .produkt form > [role], .produkt form > div { grid-column: 1 / -1; }
-.produkt form > label:nth-child(2) { grid-column: 1 / -1; display: flex; align-items: center; min-height: 38px; }
-.produkt form > button { grid-column: 1 / -1; justify-self: start; }
+.produkt form > button { justify-self: start; }
+.produkt-skrot { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
+.produkt-skrot label { display: flex; flex: 1 1 90px; align-items: center; min-width: 80px; min-height: 44px; cursor: pointer; }
+.produkt-skrot label span { overflow-wrap: break-word; }
+.produkt-ilosc { color: #b9f6d0; white-space: nowrap; font-weight: 700; }
+.produkt-skrot button { flex: none; }
+.ilosc-kontrolki { display: flex; align-items: center; gap: 2px; }
+.ilosc-kontrolki button { min-width: 44px; padding: 0; margin: 0; border: 0; background: transparent; font-size: 22px; color: #c2cbcd; }
+.ilosc-kontrolki .produkt-ilosc { min-width: 25px; text-align: center; font-variant-numeric: tabular-nums; }
+.produkt-skrot .jednostka-wybor { flex: 0 0 56px; }
+.jednostka-wybor select { width: 100%; min-height: 44px; padding: 4px; margin: 0; }
+.produkt-skrot > button { min-width: 44px; padding-inline: 4px; margin: 0; border: 0; background: transparent; color: #a4adb0; font-size: 19px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.produkt form { margin: 12px 0; padding: 14px; border: 1px solid #495257; border-radius: 12px; background: #101416; }
 .dodawanie { margin: 16px 0; }
 .dodawanie button { margin-top: 8px; }
+.eyebrow { margin: 0 0 10px; color: #44d17a; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.intro { color: #a4adb0; }
+.overview { display: flex; align-items: center; gap: 20px; margin: 26px 0 32px; padding: 20px; border: 1px solid #343a3e; border-radius: 16px; background: #171a1c; }
+.ring { display: grid; place-items: center; flex: none; width: 84px; height: 84px; border: 7px solid #44d17a; border-radius: 50%; font-size: 26px; font-weight: 700; }
+.overview small, .section-heading span { color: #a4adb0; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.overview h3 { margin: 2px 0; }.overview p { margin: 4px 0 0; color: #a4adb0; font-size: 13px; }
+.section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.ustawienia-listy, .konto-menu { margin: 12px 0; color: #a4adb0; }.ustawienia-listy summary, .konto-menu summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+.pelny { display: block; width: 100%; margin: 10px 0; padding: 13px; }
+.podglad ul { list-style: none; margin: 0; padding: 0; }.podglad li { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #343a3e; }.podglad strong { color: #44d17a; white-space: nowrap; }
+.koszyk-kategoria label { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; }.koszyk-kategoria label span { flex: 1; overflow-wrap: anywhere; }.koszyk-kategoria label strong { color: #44d17a; white-space: nowrap; }
+.bottom-nav { position: fixed; z-index: 10; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; width: min(100%, 600px); padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); border-top: 1px solid #343a3e; background: #101214; }
+.bottom-nav button { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 0; padding: 4px; border: 0; background: transparent; color: #a4adb0; font-size: 12px; font-weight: 500; }
+.bottom-nav button span { font-size: 21px; line-height: 1; }.bottom-nav button[aria-current="page"] { color: #44d17a; }.bottom-nav button:disabled { opacity: .4; }
 .panel h2 { font-size: 21px; }
 .panel ul button { display: inline-block; }
 .brakujace { border-color: #836a32; background: #302716; color: #fff4d7; }

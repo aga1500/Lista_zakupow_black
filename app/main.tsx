@@ -85,7 +85,7 @@ function Aplikacja() {
     <header className="app-header"><h1>Moje <span>zakupy</span></h1><span className="app-badge">Twoja lista</span></header>
     {!gotowe ? <p>Sprawdzanie sesji…</p> : sesja ? <>
       {zaproszenie && <section><p>Otrzymano zaproszenie do listy.</p><button type="button" disabled={trwa} onClick={() => void przyjmij()}>Przyjmij zaproszenie</button></section>}
-      <Lista key={`${sesja.user.id}-${zaproszonaLista ?? ''}`} klient={supabase} konto={sesja.user.id} zaproszonaLista={zaproszonaLista} />
+      <details className="konto-menu"><summary>Konto</summary>
       <button type="button" disabled={trwa} onClick={() => void wykonaj('wylogowanie')}>Wyloguj się</button>
       <section><h2>Usunięcie konta</h2>
         {!potwierdzUsuniecie ? <button type="button" disabled={trwa} onClick={() => ustawPotwierdzUsuniecie(true)}>Usuń konto</button> : <div role="alert">
@@ -94,6 +94,8 @@ function Aplikacja() {
           <button type="button" disabled={trwa} onClick={() => ustawPotwierdzUsuniecie(false)}>Anuluj</button>
         </div>}
       </section>
+      </details>
+      <Lista key={`${sesja.user.id}-${zaproszonaLista ?? ''}`} klient={supabase} konto={sesja.user.id} zaproszonaLista={zaproszonaLista} />
     </> : <>
       <h2>Konto</h2>
       {zaproszenie && <p>Aby przyjąć zaproszenie, zaloguj się lub utwórz konto.</p>}

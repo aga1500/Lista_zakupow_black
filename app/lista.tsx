@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Zakupy } from './zakupy';
 import { Udostepnianie } from './udostepnianie';
@@ -17,13 +17,17 @@ const przyklad = [
 type Produkt = { id: string; nazwa: string; kolejnosc: number; wybrany: boolean; jednostka: 'szt.' | 'kg'; ilosc: number; wersja: number };
 type Kategoria = { id: string; nazwa: string; kolejnosc: number; produkty: Produkt[] };
 
-function Dodaj({ klient, tabela, rodzic, poZapisie }: { klient: SupabaseClient; tabela: 'kategorie' | 'produkty'; rodzic: string; poZapisie: () => void }) {
+function Dodaj({ klient, tabela, rodzic, poZapisie, zablokowane = false }: { klient: SupabaseClient; tabela: 'kategorie' | 'produkty'; rodzic: string; poZapisie: (cel: string | null) => void; zablokowane?: boolean }) {
   const [nazwa, ustawNazwe] = useState('');
   const [blad, ustawBlad] = useState('');
   const [trwa, ustawTrwa] = useState(false);
+  const formularz = useRef<HTMLFormElement>(null);
+  const bladDodawania = useRef<HTMLSpanElement>(null);
+  useEffect(() => { if (blad && (document.activeElement === document.body || formularz.current?.contains(document.activeElement))) bladDodawania.current?.focus(); }, [blad]);
   const etykieta = tabela === 'kategorie' ? 'kategorię' : 'produkt';
   async function dodaj(event: React.FormEvent) {
     event.preventDefault(); ustawBlad('');
+    if (zablokowane) return;
     if (!nazwa.trim()) { ustawBlad('Wpisz nazwę.'); return; }
     ustawTrwa(true);
     try {
@@ -31,18 +35,19 @@ function Dodaj({ klient, tabela, rodzic, poZapisie }: { klient: SupabaseClient; 
         ? await klient.from('kategorie').insert({ lista_id: rodzic, nazwa: nazwa.trim() })
         : await klient.from('produkty').insert({ kategoria_id: rodzic, nazwa: nazwa.trim() });
       if (error) throw error;
-      ustawNazwe(''); poZapisie();
+      const zachowajFokus = document.activeElement === document.body || !!formularz.current?.contains(document.activeElement);
+      ustawNazwe(''); poZapisie(zachowajFokus ? `${tabela}-${rodzic}` : null);
     } catch { ustawBlad('Nie udało się zapisać. Spróbuj ponownie.'); }
     finally { ustawTrwa(false); }
   }
-  return <form className="dodawanie" onSubmit={dodaj} noValidate>
-    <label>Nowa nazwa <input value={nazwa} maxLength={80} onChange={e => ustawNazwe(e.target.value)} /></label>{' '}
-    <button type="submit" disabled={trwa}>Dodaj {etykieta}</button>
-    {blad && <span role="alert"> {blad}</span>}
+  return <form ref={formularz} className="dodawanie" onSubmit={dodaj} noValidate>
+    <label>{tabela === 'kategorie' ? 'Nowa kategoria' : 'Nowy produkt'} <input data-dodaj={`${tabela}-${rodzic}`} value={nazwa} maxLength={80} onChange={e => ustawNazwe(e.target.value)} /></label>{' '}
+    <button type="submit" disabled={trwa || zablokowane}>Dodaj {etykieta}</button>
+    {blad && <span ref={bladDodawania} tabIndex={-1} role="alert"> {blad}</span>}
   </form>;
 }
 
-function Wiersz({ produkt, klient, poZapisie }: { produkt: Produkt; klient: SupabaseClient; poZapisie: () => void }) {
+function Wiersz({ produkt, klient, poZapisie, poZmianie, onBlokada }: { produkt: Produkt; klient: SupabaseClient; poZapisie: () => void; poZmianie: (produkt: Produkt) => void; onBlokada: (id: string, blokada: boolean) => void }) {
   const [nazwa, ustawNazwe] = useState(produkt.nazwa);
   const [wybrany, ustawWybrany] = useState(produkt.wybrany);
   const [ilosc, ustawIlosc] = useState(String(produkt.ilosc));
@@ -52,14 +57,35 @@ function Wiersz({ produkt, klient, poZapisie }: { produkt: Produkt; klient: Supa
   const [blad, ustawBlad] = useState('');
   const [trwa, ustawTrwa] = useState(false);
   const [zapisano, ustawZapisano] = useState(false);
-  async function zapisz(wersjaZapisu: number) {
+  const [edycja, ustawEdycje] = useState(false);
+  const przyciskEdycji = useRef<HTMLButtonElement>(null);
+  const poleNazwy = useRef<HTMLInputElement>(null);
+  const poleWyboru = useRef<HTMLInputElement>(null);
+  const komunikatBledu = useRef<HTMLDivElement>(null);
+  const komunikatKonfliktu = useRef<HTMLDivElement>(null);
+  const poprzedniFokus = useRef<HTMLElement | null>(null);
+  const zapisane = useRef({ nazwa, ilosc, jednostka });
+  const przywrocFokus = useRef(false);
+  useEffect(() => { onBlokada(produkt.id, trwa || edycja || !!blad || konflikt !== null); return () => onBlokada(produkt.id, false); }, [produkt.id, trwa, edycja, blad, konflikt, onBlokada]);
+  useEffect(() => { if (edycja) poleNazwy.current?.focus(); }, [edycja]);
+  useEffect(() => { if (!edycja && przywrocFokus.current) { przywrocFokus.current = false; przyciskEdycji.current?.focus(); } }, [edycja]);
+  useEffect(() => {
+    if (document.activeElement === document.body || document.activeElement === poprzedniFokus.current) {
+      if (konflikt !== null) komunikatKonfliktu.current?.focus();
+      else if (blad) komunikatBledu.current?.focus();
+    }
+  }, [blad, konflikt]);
+  useEffect(() => {
+    if (!trwa && !blad && konflikt === null && document.activeElement === document.body && poprzedniFokus.current?.isConnected && !edycja) poprzedniFokus.current.focus();
+  }, [trwa, blad, konflikt, edycja]);
+  async function zapisz(wersjaZapisu: number, nowyWybor = wybrany, nowaIlosc = ilosc, nowaJednostka = jednostka) {
     ustawTrwa(true); ustawBlad(''); ustawZapisano(false);
     try {
-      const liczba = Number(ilosc.replace(',', '.'));
-      if (!nazwa.trim() || !ilosc.trim() || !Number.isFinite(liczba) || (jednostka === 'szt.' ? !Number.isInteger(liczba) || liczba < 1 || liczba > 999 : liczba < 0.01 || liczba > 999.99 || !/^\d+(?:[.,]\d{1,2})?$/.test(ilosc.trim()))) {
+      const liczba = Number(nowaIlosc.replace(',', '.'));
+      if (!nazwa.trim() || !nowaIlosc.trim() || !Number.isFinite(liczba) || (nowaJednostka === 'szt.' ? !Number.isInteger(liczba) || liczba < 1 || liczba > 999 : liczba < 0.01 || liczba > 999.99 || !/^\d+(?:[.,]\d{1,2})?$/.test(nowaIlosc.trim()))) {
         ustawBlad('Podaj nazwę i poprawną ilość: 1–999 szt. lub 0,01–999,99 kg.'); return;
       }
-      const { data, error } = await klient.rpc('zapisz_produkt', { produkt_id: produkt.id, oczekiwana_wersja: wersjaZapisu, nowa_nazwa: nazwa.trim(), nowy_wybor: wybrany, nowa_jednostka: jednostka, nowa_ilosc: liczba });
+      const { data, error } = await klient.rpc('zapisz_produkt', { produkt_id: produkt.id, oczekiwana_wersja: wersjaZapisu, nowa_nazwa: nazwa.trim(), nowy_wybor: nowyWybor, nowa_jednostka: nowaJednostka, nowa_ilosc: liczba });
       if (error) throw error;
       if (!data) {
         const aktualny = await klient.from('produkty').select('wersja').eq('id', produkt.id).maybeSingle();
@@ -67,22 +93,44 @@ function Wiersz({ produkt, klient, poZapisie }: { produkt: Produkt; klient: Supa
         ustawKonflikt(aktualny.data.wersja); return;
       }
       ustawWersje(wersjaZapisu + 1); ustawKonflikt(null); ustawZapisano(true);
+      zapisane.current = { nazwa: nazwa.trim(), ilosc: nowaIlosc, jednostka: nowaJednostka };
+      poZmianie({ ...produkt, nazwa: nazwa.trim(), ilosc: liczba, jednostka: nowaJednostka, wybrany: nowyWybor, wersja: wersjaZapisu + 1 });
+      if (edycja) { przywrocFokus.current = document.activeElement === document.body || poprzedniFokus.current === document.activeElement; ustawEdycje(false); }
     } catch { ustawBlad('Nie udało się potwierdzić zapisu produktu. Spróbuj ponownie; jeśli produkt się zmienił, wybierzesz, co zrobić.'); }
     finally { ustawTrwa(false); }
   }
-  return <li className="produkt"><form onSubmit={e => { e.preventDefault(); void zapisz(wersja); }}>
-    <label>Nazwa produktu <input required maxLength={80} value={nazwa} onChange={e => { ustawNazwe(e.target.value); ustawZapisano(false); }} /></label>{' '}
-    <label><input type="checkbox" checked={wybrany} onChange={e => { ustawWybrany(e.target.checked); ustawZapisano(false); }} /> Wybrany</label>{' '}
+  function zmienIlosc(kierunek: number) {
+    if (trwa || edycja || konflikt !== null || blad) return;
+    const krok = jednostka === 'kg' ? 0.1 : 1;
+    const wynik = Math.round((Number(ilosc.replace(',', '.')) + (kierunek > 0 && !wybrany ? 0 : kierunek * krok)) * 100) / 100;
+    const minimum = jednostka === 'kg' ? 0.01 : 1;
+    if (wynik > (jednostka === 'kg' ? 999.99 : 999)) return;
+    const nowyWybor = kierunek > 0 ? true : wynik >= minimum;
+    const nowaIlosc = String(Math.max(minimum, wynik));
+    ustawWybrany(nowyWybor); ustawIlosc(nowaIlosc);
+    void zapisz(wersja, nowyWybor, nowaIlosc, jednostka);
+  }
+  return <li className="produkt">
+    <div className="produkt-skrot">
+      <label><input ref={poleWyboru} type="checkbox" checked={wybrany} aria-disabled={trwa || edycja || konflikt !== null} onChange={e => { if (trwa || edycja || konflikt !== null) return; const wybor = e.target.checked; ustawWybrany(wybor); poprzedniFokus.current = poleWyboru.current; void zapisz(wersja, wybor); }} /> <span>{zapisane.current.nazwa}</span></label>
+      <div className="ilosc-kontrolki"><button type="button" aria-label={`Zmniejsz ilość: ${zapisane.current.nazwa}`} aria-disabled={trwa || edycja || konflikt !== null || !!blad || !wybrany} onClick={e => { if (!wybrany) return; poprzedniFokus.current = e.currentTarget; zmienIlosc(-1); }}>−</button><span className="produkt-ilosc">{wybrany ? zapisane.current.ilosc.replace('.', ',') : '0'}</span><button type="button" aria-label={`Zwiększ ilość: ${zapisane.current.nazwa}`} aria-disabled={trwa || edycja || konflikt !== null || !!blad} onClick={e => { poprzedniFokus.current = e.currentTarget; zmienIlosc(1); }}>+</button></div>
+      <label className="jednostka-wybor"><span className="sr-only">Jednostka: {zapisane.current.nazwa}</span><select value={jednostka} disabled={trwa || edycja || konflikt !== null || !!blad} onChange={e => { const nowa = e.target.value as 'szt.' | 'kg'; poprzedniFokus.current = e.currentTarget; ustawJednostke(nowa); void zapisz(wersja, wybrany, ilosc, nowa); }}><option value="szt.">szt.</option><option value="kg">kg</option></select></label>
+      <button ref={przyciskEdycji} type="button" aria-label={`Edytuj ${zapisane.current.nazwa}`} title="Edytuj produkt" aria-expanded={edycja} disabled={trwa} onClick={() => { ustawEdycje(true); ustawZapisano(false); }}>✎</button>
+    </div>
+    {edycja && <form onSubmit={e => { e.preventDefault(); poprzedniFokus.current = document.activeElement as HTMLElement; void zapisz(wersja); }}>
+    <label>Nazwa produktu <input ref={poleNazwy} required maxLength={80} value={nazwa} onChange={e => { ustawNazwe(e.target.value); ustawZapisano(false); }} /></label>{' '}
     <label>Ilość <input inputMode="decimal" value={ilosc} onChange={e => { ustawIlosc(e.target.value); ustawZapisano(false); }} /></label>{' '}
     <label>Jednostka <select value={jednostka} onChange={e => { ustawJednostke(e.target.value as 'szt.' | 'kg'); ustawZapisano(false); }}><option value="szt.">szt.</option><option value="kg">kg</option></select></label>{' '}
     <button disabled={trwa || konflikt !== null} type="submit">Zapisz produkt</button>
-    {blad && <span role="alert"> {blad}</span>}
-    {zapisano && <span role="status"> Zapisano.</span>}
-    {konflikt !== null && <div role="alert">Produkt zmienił się od otwarcia. Czy chcesz nadpisać nowszą zmianę?{' '}
+    <button type="button" disabled={trwa || konflikt !== null} onClick={() => { ustawNazwe(zapisane.current.nazwa); ustawIlosc(zapisane.current.ilosc); ustawJednostke(zapisane.current.jednostka); ustawBlad(''); przywrocFokus.current = true; ustawEdycje(false); }}>Anuluj</button>
+    </form>}
+    {blad && <div ref={komunikatBledu} tabIndex={-1} role="alert">{blad} {!edycja && <button type="button" disabled={trwa} onClick={() => void zapisz(wersja)}>Ponów zapis</button>}</div>}
+    {zapisano && <span className="sr-only" role="status">Zapisano.</span>}
+    {konflikt !== null && <div ref={komunikatKonfliktu} tabIndex={-1} role="alert">Produkt zmienił się od otwarcia. Czy chcesz nadpisać nowszą zmianę?{' '}
       <button type="button" disabled={trwa} onClick={() => void zapisz(konflikt)}>Nadpisz</button>{' '}
       <button type="button" disabled={trwa} onClick={poZapisie}>Odrzuć wpisy i wczytaj aktualną wersję</button>
     </div>}
-  </form></li>;
+  </li>;
 }
 
 export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClient; konto: string; zaproszonaLista?: string }) {
@@ -96,9 +144,30 @@ export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClie
   const [sprawdzStan, ustawSprawdzStan] = useState(false);
   const [zakupy, ustawZakupy] = useState(false);
   const [kolejnosc, ustawKolejnosc] = useState(false);
+  const [widok, ustawWidok] = useState<'produkty' | 'podglad' | 'udostepnianie' | 'historia'>('produkty');
+  const [blokady, ustawBlokady] = useState<string[]>([]);
+  const [blokadaZakupow, ustawBlokadeZakupow] = useState(false);
+  const obszarWidoku = useRef<HTMLElement>(null);
+  const fokusPoNawigacji = useRef(false);
+  const fokusPoDodaniu = useRef<string | null>(null);
   const [blad, ustawBlad] = useState('');
   const [trwa, ustawTrwa] = useState(false);
   const [wersja, ustawWersje] = useState(0);
+  const onBlokada = useCallback((id: string, blokada: boolean) => ustawBlokady(stare => blokada ? (stare.includes(id) ? stare : [...stare, id]) : stare.filter(x => x !== id)), []);
+  const poZmianie = useCallback((produkt: Produkt) => ustawKategorie(stare => stare.map(k => ({ ...k, produkty: k.produkty.map(p => p.id === produkt.id ? produkt : p) }))), []);
+  useEffect(() => {
+    if (stan === 'lista' && !kolejnosc && fokusPoNawigacji.current && obszarWidoku.current) {
+      fokusPoNawigacji.current = false;
+      obszarWidoku.current.focus();
+    }
+  }, [stan, widok, zakupy, kolejnosc]);
+  useEffect(() => {
+    if (stan === 'lista' && fokusPoDodaniu.current && obszarWidoku.current) {
+      const input = obszarWidoku.current.querySelector<HTMLInputElement>(`[data-dodaj="${CSS.escape(fokusPoDodaniu.current)}"]`);
+      if (input) { fokusPoDodaniu.current = null; input.focus(); }
+    }
+  }, [stan, kategorie]);
+  function poDodaniu(cel: string | null) { fokusPoDodaniu.current = cel; ustawWersje(v => v + 1); }
 
   useEffect(() => {
     let aktywne = true;
@@ -155,11 +224,28 @@ export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClie
     {sprawdzStan && <button type="button" disabled={trwa} onClick={() => { ustawSprawdzStan(false); ustawBlad(''); ustawWersje(v => v + 1); }}>Sprawdź stan listy</button>}{' '}
     <button type="submit" disabled={trwa}>Utwórz listę</button>
   </form></section>;
-  if (zakupy) return <Zakupy klient={klient} listaId={listaId} wroc={() => { ustawZakupy(false); ustawWersje(v => v + 1); }} />;
+  const wybrane = kategorie.flatMap(k => k.produkty).filter(p => p.wybrany).length;
+  function przejdz(cel: 'produkty' | 'podglad' | 'zakupy') {
+    if (blokady.length || (zakupy && blokadaZakupow)) return;
+    const powrotZZakupow = zakupy;
+    fokusPoNawigacji.current = true;
+    ustawZakupy(cel === 'zakupy'); ustawKolejnosc(false);
+    if (cel !== 'zakupy') ustawWidok(cel);
+    if (powrotZZakupow && cel !== 'zakupy') ustawWersje(v => v + 1);
+    window.scrollTo({ top: 0 });
+  }
   if (kolejnosc) return <Kolejnosc klient={klient} listaId={listaId} wroc={() => { ustawKolejnosc(false); ustawWersje(v => v + 1); }} />;
-  return <section><h2>Lista zakupów</h2>{kategorie.length === 0 && <p>Lista jest pusta.</p>}
+  return <><section className="ekran-listy" ref={obszarWidoku} tabIndex={-1} aria-label={zakupy ? 'Zakupy' : widok === 'produkty' ? 'Wybór produktów' : widok === 'podglad' ? 'Lista zakupów' : widok === 'historia' ? 'Historia' : 'Udostępnianie'}>
+    {zakupy ? <Zakupy klient={klient} listaId={listaId} onBlokada={ustawBlokadeZakupow} wroc={() => przejdz('podglad')} /> : widok === 'udostepnianie' ? <><Udostepnianie key={`dostep-${listaId}`} klient={klient} listaId={listaId} konto={konto} /><button className="secondary pelny" type="button" onClick={() => przejdz('podglad')}>Wróć do listy</button></> : widok === 'historia' ? <><Historia key={`historia-${listaId}`} klient={klient} listaId={listaId} otworzKopie={id => { fokusPoNawigacji.current = true; ustawWybranaListe(id); ustawWidok('produkty'); }} /><button className="secondary pelny" type="button" onClick={() => przejdz('produkty')}>Wróć do produktów</button></> : widok === 'podglad' ? <><p className="eyebrow">Wszystko w jednym miejscu</p><h2>Lista zakupów</h2><p className="intro">Sprawdź, co chcesz kupić.</p>{wybrane === 0 && <p>Nie wybrano żadnych produktów.</p>}{kategorie.filter(k => k.produkty.some(p => p.wybrany)).map(k => <section className="kategoria podglad" key={k.id}><h3>{k.nazwa}</h3><ul>{k.produkty.filter(p => p.wybrany).map(p => <li key={p.id}><span>{p.nazwa}</span><strong>{String(p.ilosc).replace('.', ',')} {p.jednostka}</strong></li>)}</ul></section>)}
+      <button className="primary pelny" disabled={!wybrane} type="button" onClick={() => przejdz('zakupy')}>Przechodzę do zakupów</button>
+      <button className="secondary pelny" type="button" onClick={() => przejdz('produkty')}>Chcesz coś dodać?</button>
+      <button className="secondary pelny" type="button" onClick={() => { fokusPoNawigacji.current = true; ustawWidok('udostepnianie'); window.scrollTo({ top: 0 }); }}>Udostępnij listę zakupów</button>
+      <button className="tekstowy" type="button" onClick={() => { fokusPoNawigacji.current = true; ustawWidok('historia'); }}>Historia list</button>
+    </> : <><p className="eyebrow">Przygotuj się na zakupy</p><h2>Co chcesz kupić?</h2><p className="intro">Wybierz produkty, ustaw ilości i miej wszystko pod kontrolą.</p>
+    <div className="overview"><div className="ring" aria-hidden="true">{wybrane}</div><div><small>Twoja lista</small><h3>Wybrane produkty</h3><p>{wybrane ? `Wybrane produkty: ${wybrane}` : 'Dodaj produkty, aby zacząć.'}</p></div></div>
+    <div className="section-heading"><h3>Wybierz produkty</h3><span>Kategorie</span></div>{kategorie.length === 0 && <p>Lista jest pusta.</p>}
     {dostepneListy.length > 1 && <p><label>Otwarta lista <select value={listaId} onChange={e => ustawWybranaListe(e.target.value)}>{dostepneListy.map((l, i) => <option key={l.id} value={l.id}>{l.wlasciciel === konto ? `Moja lista ${i + 1}` : `Lista współdzielona ${i + 1}`}</option>)}</select></label><br />Numery oznaczają bieżącą kolejność i mogą się zmienić.</p>}
-    <button type="button" onClick={async () => {
+    <details className="ustawienia-listy"><summary>Ustawienia listy</summary><button type="button" disabled={blokady.length > 0} onClick={async () => {
       ustawBlad('');
       try {
         const { error } = await klient.from('listy_domyslne').upsert({ uzytkownik: konto, lista_id: listaId });
@@ -168,11 +254,14 @@ export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClie
       } catch { ustawBlad('Nie udało się ustawić listy domyślnej. Spróbuj ponownie.'); }
     }}>Ustaw jako domyślną</button>
     {blad && <p role="status">{blad}</p>}
-    <button className="primary" type="button" onClick={() => ustawZakupy(true)}>Przejdź do zakupów</button>
-    <button type="button" onClick={() => ustawKolejnosc(true)}>Zmień kolejność</button>
-    <Dodaj klient={klient} tabela="kategorie" rodzic={listaId} poZapisie={() => ustawWersje(v => v + 1)} />
-    {kategorie.map(k => <section className="kategoria" key={k.id}><h3>{k.nazwa}</h3><ul>{k.produkty.map(p => <Wiersz key={p.id} produkt={p} klient={klient} poZapisie={() => ustawWersje(v => v + 1)} />)}</ul><Dodaj klient={klient} tabela="produkty" rodzic={k.id} poZapisie={() => ustawWersje(v => v + 1)} /></section>)}
-    <Historia key={`historia-${listaId}`} klient={klient} listaId={listaId} otworzKopie={id => ustawWybranaListe(id)} />
-    <Udostepnianie key={`dostep-${listaId}`} klient={klient} listaId={listaId} konto={konto} />
-  </section>;
+    <button type="button" disabled={blokady.length > 0} onClick={() => ustawKolejnosc(true)}>Zmień kolejność</button><button type="button" disabled={blokady.length > 0} onClick={() => ustawWidok('historia')}>Historia list</button></details>
+    {kategorie.map(k => <section className="kategoria" key={k.id}><h3>{k.nazwa}</h3><ul>{k.produkty.map(p => <Wiersz key={p.id} produkt={p} klient={klient} poZapisie={() => ustawWersje(v => v + 1)} poZmianie={poZmianie} onBlokada={onBlokada} />)}</ul><Dodaj klient={klient} tabela="produkty" rodzic={k.id} zablokowane={blokady.length > 0} poZapisie={poDodaniu} /></section>)}
+    <Dodaj klient={klient} tabela="kategorie" rodzic={listaId} zablokowane={blokady.length > 0} poZapisie={poDodaniu} />
+    {blokady.length > 0 && <p role="status">Zakończ edycję lub potwierdź zapis przed przejściem dalej.</p>}
+    <button className="primary pelny" type="button" disabled={!wybrane || blokady.length > 0} onClick={() => przejdz('podglad')}>Pokaż listę zakupów</button></>}
+  </section><nav className="bottom-nav" aria-label="Nawigacja główna">
+    <button type="button" aria-current={!zakupy && widok === 'produkty' ? 'page' : undefined} disabled={blokady.length > 0 || (zakupy && blokadaZakupow)} onClick={() => przejdz('produkty')}><span aria-hidden="true">▦</span>Produkty</button>
+    <button type="button" aria-current={!zakupy && widok === 'podglad' ? 'page' : undefined} disabled={blokady.length > 0 || (zakupy && blokadaZakupow)} onClick={() => przejdz('podglad')}><span aria-hidden="true">☷</span>Moja lista</button>
+    <button type="button" aria-current={zakupy ? 'page' : undefined} disabled={!wybrane || blokady.length > 0 || (zakupy && blokadaZakupow)} onClick={() => przejdz('zakupy')}><span aria-hidden="true">✓</span>Zakupy</button>
+  </nav></>;
 }

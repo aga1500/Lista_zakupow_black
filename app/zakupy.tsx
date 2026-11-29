@@ -29,8 +29,8 @@ function Pozycja({ produkt, klient, poZapisie, onNiezapisane, onTrwajace, blokad
     finally { ustawTrwa(false); onTrwajace(produkt.id, false); }
   }
   return <li>
-    <label><input type="checkbox" checked={wybor} disabled={trwa || blokada || konflikt !== null} onChange={e => void zapisz(e.target.checked, produkt.wersja)} />
-      {' '}{produkt.nazwa} — {produkt.ilosc} {produkt.jednostka}</label>
+    <label><input type="checkbox" checked={wybor} aria-disabled={trwa || blokada || konflikt !== null} onChange={e => { if (trwa || blokada || konflikt !== null) return; void zapisz(e.target.checked, produkt.wersja); }} />
+      <span>{produkt.nazwa}</span><strong>{String(produkt.ilosc).replace('.', ',')} {produkt.jednostka}</strong></label>
     {blad && <div role="alert">{blad} <button type="button" disabled={trwa} onClick={() => void zapisz(wybor, produkt.wersja)}>Ponów zapis</button></div>}
     {konflikt !== null && <div role="alert">Produkt zmienił się od ostatniego odczytu. Czy zapisać wybrane oznaczenie koszyka?{' '}
       <button type="button" disabled={trwa} onClick={() => void zapisz(wybor, konflikt)}>Zapisz oznaczenie</button>{' '}
@@ -39,7 +39,7 @@ function Pozycja({ produkt, klient, poZapisie, onNiezapisane, onTrwajace, blokad
   </li>;
 }
 
-export function Zakupy({ klient, listaId, wroc }: { klient: SupabaseClient; listaId: string; wroc: () => void }) {
+export function Zakupy({ klient, listaId, wroc, onBlokada }: { klient: SupabaseClient; listaId: string; wroc: () => void; onBlokada: (blokada: boolean) => void }) {
   const [kategorie, ustawKategorie] = useState<Kategoria[]>([]);
   const [stan, ustawStan] = useState<'laduje' | 'gotowe' | 'blad'>('laduje');
   const [sprawdzone, ustawSprawdzone] = useState(false);
@@ -51,6 +51,7 @@ export function Zakupy({ klient, listaId, wroc }: { klient: SupabaseClient; list
   const [zakonczone, ustawZakonczone] = useState(false);
   const [bladKonczenia, ustawBladKonczenia] = useState('');
   const [stanProby, ustawStanProby] = useState<'sprawdzanie' | 'brak' | 'oczekuje' | 'blad'>('sprawdzanie');
+  useEffect(() => { onBlokada(trwajace.length > 0 || niezapisane.length > 0 || konczenie); return () => onBlokada(false); }, [trwajace.length, niezapisane.length, konczenie, onBlokada]);
   useEffect(() => {
     let aktywne = true;
     async function sprawdzProbe() {
@@ -109,7 +110,7 @@ export function Zakupy({ klient, listaId, wroc }: { klient: SupabaseClient; list
   }
   const grupy = podzielZakupy(kategorie) as { wszystkie: Kategoria[]; brakujace: Kategoria[]; wKoszyku: Kategoria[] };
   function pokaz(dane: Kategoria[]) {
-    return dane.map(k => <section key={k.id}><h4>{k.nazwa}</h4><ul>{k.produkty.map(p => <Pozycja key={p.id} produkt={p} klient={klient} poZapisie={poZapisie} onNiezapisane={onNiezapisane} onTrwajace={onTrwajace} blokada={konczenie || zakonczone || stanProby !== 'brak'} />)}</ul></section>);
+    return dane.map(k => <section className="kategoria koszyk-kategoria" key={k.id}><h3>{k.nazwa}</h3><ul>{k.produkty.map(p => <Pozycja key={p.id} produkt={p} klient={klient} poZapisie={poZapisie} onNiezapisane={onNiezapisane} onTrwajace={onTrwajace} blokada={konczenie || zakonczone || stanProby !== 'brak'} />)}</ul></section>);
   }
   return <section><h2>Zakupy</h2>
     {stanProby === 'sprawdzanie' && <p>Sprawdzanie poprzedniego zakończenia…</p>}
@@ -135,7 +136,7 @@ export function Zakupy({ klient, listaId, wroc }: { klient: SupabaseClient; list
         </section>
         <section aria-label="Produkty w koszyku"><h3>Produkty w koszyku</h3>{pokaz(grupy.wKoszyku)}</section>
       </> : pokaz(grupy.wszystkie)}
-      <p><button type="button" disabled={grupy.wszystkie.length === 0} onClick={() => ustawSprawdzone(true)}>Sprawdź, czego brakuje</button>{' '}
+      <p><button className="primary pelny" type="button" disabled={grupy.wszystkie.length === 0} onClick={() => ustawSprawdzone(true)}>Sprawdź, czego brakuje</button>{' '}
       <button type="button" disabled={trwajace.length > 0 || konczenie} onClick={() => { ustawNiezapisane([]); ustawWersje(v => v + 1); }}>Odśwież listę</button></p>
       {niezapisane.length > 0 && <p role="alert">Najpierw zapisz lub odśwież niepotwierdzone oznaczenia koszyka.</p>}
       <button type="button" disabled={konczenie || stanProby !== 'brak' || niezapisane.length > 0 || grupy.wszystkie.length === 0} onClick={() => {
@@ -148,6 +149,6 @@ export function Zakupy({ klient, listaId, wroc }: { klient: SupabaseClient; list
       {bladKonczenia && <p role="alert">{bladKonczenia}</p>}
     </>}
     {zakonczone && <p role="status">Zakupy zakończone. Ostatnia lista została zapisana.</p>}
-    <button type="button" disabled={trwajace.length > 0 || konczenie} onClick={wroc}>Wróć do listy</button>
+    <button className="secondary pelny" type="button" disabled={trwajace.length > 0 || niezapisane.length > 0 || konczenie} onClick={wroc}>Wróć do listy</button>
   </section>;
 }
