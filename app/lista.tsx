@@ -35,7 +35,7 @@ function Dodaj({ klient, tabela, rodzic, poZapisie }: { klient: SupabaseClient; 
     } catch { ustawBlad('Nie udało się zapisać. Spróbuj ponownie.'); }
     finally { ustawTrwa(false); }
   }
-  return <form onSubmit={dodaj} noValidate>
+  return <form className="dodawanie" onSubmit={dodaj} noValidate>
     <label>Nowa nazwa <input value={nazwa} maxLength={80} onChange={e => ustawNazwe(e.target.value)} /></label>{' '}
     <button type="submit" disabled={trwa}>Dodaj {etykieta}</button>
     {blad && <span role="alert"> {blad}</span>}
@@ -70,7 +70,7 @@ function Wiersz({ produkt, klient, poZapisie }: { produkt: Produkt; klient: Supa
     } catch { ustawBlad('Nie udało się potwierdzić zapisu produktu. Spróbuj ponownie; jeśli produkt się zmienił, wybierzesz, co zrobić.'); }
     finally { ustawTrwa(false); }
   }
-  return <li><form onSubmit={e => { e.preventDefault(); void zapisz(wersja); }}>
+  return <li className="produkt"><form onSubmit={e => { e.preventDefault(); void zapisz(wersja); }}>
     <label>Nazwa produktu <input required maxLength={80} value={nazwa} onChange={e => { ustawNazwe(e.target.value); ustawZapisano(false); }} /></label>{' '}
     <label><input type="checkbox" checked={wybrany} onChange={e => { ustawWybrany(e.target.checked); ustawZapisano(false); }} /> Wybrany</label>{' '}
     <label>Ilość <input inputMode="decimal" value={ilosc} onChange={e => { ustawIlosc(e.target.value); ustawZapisano(false); }} /></label>{' '}
@@ -168,10 +168,10 @@ export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClie
       } catch { ustawBlad('Nie udało się ustawić listy domyślnej. Spróbuj ponownie.'); }
     }}>Ustaw jako domyślną</button>
     {blad && <p role="status">{blad}</p>}
-    <button type="button" onClick={() => ustawZakupy(true)}>Przejdź do zakupów</button>
+    <button className="primary" type="button" onClick={() => ustawZakupy(true)}>Przejdź do zakupów</button>
     <button type="button" onClick={() => ustawKolejnosc(true)}>Zmień kolejność</button>
     <Dodaj klient={klient} tabela="kategorie" rodzic={listaId} poZapisie={() => ustawWersje(v => v + 1)} />
-    {kategorie.map(k => <section key={k.id}><h3>{k.nazwa}</h3><ul>{k.produkty.map(p => <Wiersz key={p.id} produkt={p} klient={klient} poZapisie={() => ustawWersje(v => v + 1)} />)}</ul><Dodaj klient={klient} tabela="produkty" rodzic={k.id} poZapisie={() => ustawWersje(v => v + 1)} /></section>)}
+    {kategorie.map(k => <section className="kategoria" key={k.id}><h3>{k.nazwa}</h3><ul>{k.produkty.map(p => <Wiersz key={p.id} produkt={p} klient={klient} poZapisie={() => ustawWersje(v => v + 1)} />)}</ul><Dodaj klient={klient} tabela="produkty" rodzic={k.id} poZapisie={() => ustawWersje(v => v + 1)} /></section>)}
     <Historia key={`historia-${listaId}`} klient={klient} listaId={listaId} otworzKopie={id => ustawWybranaListe(id)} />
     <Udostepnianie key={`dostep-${listaId}`} klient={klient} listaId={listaId} konto={konto} />
   </section>;

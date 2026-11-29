@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient, type Session } from '@supabase/supabase-js';
 import { Lista } from './lista';
+import './style.css';
 
 declare const __SUPABASE_URL__: string;
 declare const __SUPABASE_PUBLIC_KEY__: string;
@@ -81,7 +82,7 @@ function Aplikacja() {
     finally { ustawTrwa(false); }
   }
   return <main>
-    <h1>Moje zakupy</h1>
+    <header className="app-header"><h1>Moje <span>zakupy</span></h1><span className="app-badge">Twoja lista</span></header>
     {!gotowe ? <p>Sprawdzanie sesji…</p> : sesja ? <>
       {zaproszenie && <section><p>Otrzymano zaproszenie do listy.</p><button type="button" disabled={trwa} onClick={() => void przyjmij()}>Przyjmij zaproszenie</button></section>}
       <Lista key={`${sesja.user.id}-${zaproszonaLista ?? ''}`} klient={supabase} konto={sesja.user.id} zaproszonaLista={zaproszonaLista} />

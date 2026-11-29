@@ -63,7 +63,7 @@ export function Historia({ klient, listaId, otworzKopie }: { klient: SupabaseCli
     } catch { ustawBladWczytania(true); ustawBlad('Nie udało się potwierdzić wczytania. Możesz ponowić tę samą próbę, aby otworzyć kopię.'); }
     finally { ustawTrwa(false); }
   }
-  return <section><h2>Historia</h2>
+  return <section className="panel"><h2>Historia</h2>
     <button ref={przyciskZapisu} type="button" aria-disabled={trwa || limit !== null} onClick={() => { if (!trwa && limit === null) void zapisz(); }}>Zapisz listę w historii</button>
     {limit && <div role="alert"><p>Twój limit zapisanych list się skończył. Zapisanie aktualnej listy spowoduje usunięcie najstarszej listy</p>
       <button type="button" disabled={trwa} onClick={() => void zapisz(limit)}>Potwierdź zastąpienie</button>{' '}

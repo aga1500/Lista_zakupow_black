@@ -94,7 +94,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
     finally { wysylkaTrwa.current = false; ustawTrwa(false); }
   }
   const wlasciciel = uczestnicy.some(u => u.uzytkownik === konto && u.wlasciciel);
-  return <section><h2 ref={naglowekDostepu} tabIndex={-1}>Dostęp do listy</h2>
+  return <section className="panel"><h2 ref={naglowekDostepu} tabIndex={-1}>Dostęp do listy</h2>
     <form onSubmit={e => { e.preventDefault(); void wykonaj('profil'); }}>
       <label>Twoja nazwa wyświetlana <input maxLength={80} value={nazwa} onChange={e => ustawNazwe(e.target.value)} /></label>{' '}
       <button disabled={trwa}>Zapisz nazwę</button>

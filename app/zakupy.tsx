@@ -130,7 +130,7 @@ export function Zakupy({ klient, listaId, wroc }: { klient: SupabaseClient; list
     {stan === 'blad' && <><p role="alert">Nie udało się wczytać zakupów.</p><button onClick={() => ustawWersje(v => v + 1)}>Spróbuj ponownie</button></>}
     {stan === 'gotowe' && !zakonczone && <>
       {grupy.wszystkie.length === 0 ? <p>Nie wybrano żadnych produktów.</p> : sprawdzone ? <>
-        <section aria-label="Brakujące produkty" style={{ backgroundColor: '#fff1b8', color: '#1b1b1b', padding: '0.5rem' }}><h3>Brakujące produkty</h3>
+        <section className="brakujace" aria-label="Brakujące produkty"><h3>Brakujące produkty</h3>
           {grupy.brakujace.length ? pokaz(grupy.brakujace) : <p>Nie ma brakujących produktów.</p>}
         </section>
         <section aria-label="Produkty w koszyku"><h3>Produkty w koszyku</h3>{pokaz(grupy.wKoszyku)}</section>

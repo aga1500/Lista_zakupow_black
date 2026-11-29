@@ -97,7 +97,7 @@ export function Kolejnosc({ klient, listaId, wroc }: { klient: SupabaseClient; l
       }} onPointerCancel={() => { przeciagany.current = null; }}>Przeciągnij</button>;
   }
   const zablokowane = trwa || ruch !== null;
-  return <section><h2 ref={naglowek} tabIndex={-1}>Kolejność kategorii i produktów</h2>
+  return <section className="kolejnosc"><h2 ref={naglowek} tabIndex={-1}>Kolejność kategorii i produktów</h2>
     <p>Przeciągnij uchwyt albo użyj przycisków „W górę” i „W dół”.</p>
     {ladowanie ? <p>Wczytywanie kolejności…</p> : <ol>{kategorie.map((k, i) => <li key={k.id} data-kategoria={k.id}>
       <h3>{k.nazwa}</h3>{uchwyt('kategorie', k.id, `kategorię ${k.nazwa}`)}{' '}
