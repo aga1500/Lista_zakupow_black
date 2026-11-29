@@ -2,6 +2,35 @@
 
 Repozytorium zawiera prototyp oraz aplikację z funkcjami F00–F07 przygotowanymi do lokalnych testów na fikcyjnych danych. Weryfikacja całego MVP i integracji usług docelowych nie jest zakończona; aplikacja nie jest wdrożona. Nie używaj jej ani prototypu do przechowywania prawdziwych danych.
 
+## Jak uruchomić
+
+Aplikacja React jest budowana przez Vite. Obecnie służy do lokalnych testów na fikcyjnych danych. Potrzebne są Git, Docker, npm i Node.js zgodny z Vite (linia 20 od 20.19.0 lub wersja od 22.12.0). Testy projektu wykonano z Node.js 26.13.1.
+
+1. W katalogu projektu zainstaluj zależności: `npm ci`.
+2. Uruchom Docker i lokalny Supabase: `npx supabase start`. Zastosuj migracje: `npx supabase migration up --local`. Sprawdź, czy porty kontenerów są dostępne tylko lokalnie.
+3. Przekaż procesowi zmienne `APP_ENV`, `SUPABASE_URL` i `SUPABASE_PUBLISHABLE_KEY`: odpowiednio środowisko testowe, lokalny adres Supabase i jego publiczny klucz. Wartości konfiguruje właściciel; proces nie odczytuje plików `.env`.
+4. Uruchom `npm run dev` i otwórz adres wyświetlony w terminalu. Domyślny port Vite to 5173; jeśli jest zajęty, może zostać wybrany inny. Serwer nasłuchuje na `127.0.0.1`.
+5. `npm run build` tworzy pliki w `dist/` i wymaga tych samych zmiennych. Kontrole uruchamia `npm test`.
+
+**Supabase i hosting:** obecna konfiguracja dopuszcza tylko lokalny Supabase i środowisko testowe. Nie zweryfikowano ustawień zdalnego projektu Supabase ani panelu hostingu. Instrukcja wdrożenia wymaga uzupełnienia po skonfigurowaniu osobnych środowisk, uwierzytelniania, migracji, poczty i pośrednika HTTPS oraz sprawdzeniu usług przez właściciela. Szczegóły poczty opisano poniżej.
+
+## Co sprawdzono, a czego nie
+
+- 29.11.2026: `npm test` przeszedł 13/13 po ponowieniu z dostępem do localhost. W ograniczonym środowisku trzy testy wcześniej zakończyły się błędem połączenia `EACCES`.
+- Według `docs/plan.md` sprawdzono lokalnie m.in. izolację kont i odebranie dostępu, historię, wybrane przypadki awarii oraz główną ścieżkę na fikcyjnych danych. Zakres i ograniczenia prób opisano w planie; nie są to nowe testy wykonane przy pisaniu README.
+- W tej sesji nie sprawdzono pełnej ścieżki w przeglądarce, zdalnego Supabase ani hostingu. Plan wskazuje też otwarte testy dostępności, urządzeń, logowania Google i docelowej poczty.
+- Wcześniejszy audyt statycznie przeanalizował migracje i wybrane fragmenty historii Git. Znaleziono deklaracje RLS w migracjach oraz fikcyjne ciągi testowe; nie sprawdzono efektywnych uprawnień działającej bazy ani całej historii sekretów.
+- Według raportu właścicielki w Chrome, w lokalnym środowisku na fikcyjnych danych, sprawdzono wejście bez logowania, rejestrację, bezpośredni odczyt i zmianę cudzej listy oraz przyznanie i odebranie dostępu. Konto bez uprawnień nie otrzymało danych ani nie zmieniło listy, a po odebraniu dostępu ponowny odczyt nie zwrócił danych. Próby odtwarzały sposób działania finalnej aplikacji w środowisku testowym; nie potwierdzają konfiguracji produkcyjnej.
+- Pierwsza próba otwarcia aplikacji zakończyła się przekroczeniem czasu połączenia; po ponownym uruchomieniu serwera formularz konta pojawił się na stronie głównej i `/lista`. W opisanej osobno próbie użyto nieprawidłowego klucza testowego, więc sama ta próba nie potwierdziła autoryzacji bazy. Nie poprawiano kodu ani uprawnień w ramach audytu. Pełna kontrola funkcji RPC i efektywnych uprawnień pozostaje otwarta.
+
+## Co zrobił agent, a co ja
+
+**Moje decyzje:** dopuściłam samodzielną rejestrację użytkowników i przyjęłam, że logowanie anonimowe ma być wyłączone. Ustaliłam, że audyt odbędzie się na fikcyjnych danych, bez przekazywania agentowi sekretów. Zdecydowałam też, że agent najpierw przygotuje raport bez zmian w kodzie i bazie oraz nie nada uprawnień bez mojej zgody.
+
+**Praca agenta:** agent przeanalizował kod klienta i walidację klucza publicznego, sprawdził migracje pod kątem RLS i uprawnień oraz przygotował raport z ograniczeniami audytu. Przygotował również szkic README i uruchomił testy projektu, które po ponowieniu z dostępem do localhost przeszły 13/13.
+
+Przy kolejnych zmianach w aplikacji wprowadzę obowiązkową dwuetapową kontrolę bezpieczeństwa. Najpierw zlecę agentowi analizę kodu, migracji i polityk dostępu bez wprowadzania zmian. Następnie samodzielnie wykonam próby w świeżym oknie incognito oraz na dwóch fikcyjnych kontach, zapisując statusy HTTP, odpowiedzi Network i stan danych właściciela. Dopiero po porównaniu obu źródeł informacji zdecyduję, czy konieczna jest poprawka.
+
 ## Dokumentacja
 
 Wnioski z pracy z agentem: `.trail/learnings/` (Trail-code).
