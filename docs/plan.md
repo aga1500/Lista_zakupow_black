@@ -34,6 +34,32 @@ Właścicielka zaakceptowała zapisane decyzje Q1–Q5 i proponowany plan 22.11.
 
 ## Faza C — weryfikacja
 
+### Aktualny przegląd — 29.11.2026
+
+Faza C całego MVP trwa. Poniżej zestawiono ostatnie zapisane wyniki; nie jest to nowy test ani deklaracja gotowości do publikacji. Dalsze wpisy są dziennikiem historycznym: sformułowania „pozostaje” i „jeszcze nie” w starszym wpisie opisują stan w dniu jego sporządzenia, a późniejszy wpis mógł zamknąć daną próbę. Szczegóły i ograniczenia znajdują się w chronologicznych zapisach poszczególnych kart poniżej.
+
+| Karta | Potwierdzone lokalnie | Co pozostaje |
+| --- | --- | --- |
+| F00 — fundament | Walidacja konfiguracji, lokalne środowisko i testy projektu. | Kontrola rozdzielenia rzeczywistych środowisk i konfiguracji przed uruchomieniem produkcji. |
+| F01 — konto | Rejestracja, logowanie hasłem, wylogowanie, izolacja oraz usuwanie fikcyjnego konta w testach. | Test Google z dostawcą testowym, błąd usuwania konta w interfejsie, pełna dostępność i procedura usługodawcy. |
+| F02 — lista | Tworzenie i wybór list, współdzielenie, awaria transakcji oraz utrata odpowiedzi w opisanych próbach. | Pełna ścieżka użytkownika i dostępność, w tym kombinacje wielu list; automatyczny test interfejsu utraty odpowiedzi nie został zapisany. |
+| F03 — produkty | Granice ilości, dostęp, konflikt, awaria i odczyt zmiany przez uczestnika w opisanych próbach. | Pełna dostępność i urządzenia; ocena powtórzenia żądania w ścieżce przeglądarkowej oraz jego skutków dla operacji. |
+| F04 — zakupy | Koszyk, konflikt, awaria i odczyt wspólnego koszyka; powtórzenie zapisu zabezpieczone wersją w sprawdzonej próbie. | Pełna dostępność i urządzenia oraz automatyczna próba interfejsu utraty odpowiedzi. |
+| F05 — współdzielenie | Lokalne zaproszenia, odebranie dostępu, usunięcie konta i kontrolowane równoczesne operacje, w tym przyjęcie zaproszenia. | Test docelowego SMTP i dostarczalności, przyjęcie linku po logowaniu Google oraz pełna dostępność. Weryfikacja równoczesności nie obejmuje wszystkich przeplotów. |
+| F06 — historia | Limit, kopie, utrata odpowiedzi i ponowienia w opisanych próbach; wycofanie awarii zakończenia, zapisu kopii i wczytania sprawdzone osobnymi skryptami. | Pełna dostępność i testy na urządzeniach; próby po zamknięciu karty lub na innym urządzeniu oraz automatyczne testy odpowiednich ścieżek interfejsu. |
+| F07 — kolejność | Zapis, konflikt, błąd, ponowienie i częściowe próby klawiaturą; uczestnik widział zmiany. | Sprawdzenie dotykiem na rzeczywistym urządzeniu, czytnika ekranu i automatycznego testu interfejsu. |
+
+**Wyniki przekrojowe:** 28.11.2026 odtworzono pustą lokalną bazę ze wszystkimi 18 migracjami, wykonano 11 testów integracyjnych i cztery próby wycofania transakcji; test równoczesnego odebrania dostępu i test usuwania konta wykonano osobno. Test projektu przeszedł 12/12. 29.11.2026 rozszerzony test równoczesności F05 przeszedł dla dwóch kolejności przyjęcia zaproszenia i odebrania dostępu. Zakres i ograniczenia tych wyników opisują wpisy F05 z tych dni; nie oznaczają one pełnego testu każdej ścieżki z 18 migracjami ani testu usług produkcyjnych.
+
+**Kolejność dalszych prac:**
+
+1. Na fikcyjnych danych przejść pełną ścieżkę od utworzenia konta i listy przez współdzielenie, zakupy i historię do odebrania dostępu; zapisać zakres i wyniki. Równolegle w kolejnych sesjach osobnych kart uzupełniać konkretne brakujące próby błędów i ocenić powtórzenie żądania.
+2. Sprawdzić obsługę na telefonie, klawiaturą i z czytnikiem ekranu, a następnie poprawić i ponownie sprawdzić znalezione problemy. Dotychczasowe próby klawiaturą są częściowe.
+3. Przygotować i zweryfikować usługi docelowe: Google na koncie testowym, wybrany SMTP, warunki usług i procedurę usuwania danych. Właścicielka samodzielnie konfiguruje produkcję i sprawdza warunki przed użyciem prawdziwych danych.
+4. Przed produkcją sprawdzić rozdzielenie środowisk, kopie i procedurę odtworzenia oraz wykonać końcowy przegląd uprawnień, błędów, danych i aktualnych migracji. Następnie przeprowadzić testy z ludźmi; publikacja wymaga osobnej decyzji właścicielki.
+
+### Dziennik weryfikacji
+
 - 23.11.2026, migracje całego MVP: w odrębnym lokalnym stosie `moje_zakupy_faza_c_migracje` na portach 55321/55322 utworzono pustą bazę i zastosowano wszystkie 12 migracji. Oba porty były dostępne wyłącznie na localhost. Osiem kontroli integracyjnych konta, list, produktów, koszyka, współdzielenia, historii i kolejności przeszło na nowej bazie; użyto fikcyjnych danych. Dodatkowy stos zatrzymano bez usuwania wolumenów, a pierwotny stos pozostał uruchomiony. Lokalny katalog `.faza-c-migracje-test/` zawiera konfigurację i kopie migracji testu.
 - Test usuwania konta nie był uruchamiany na nowej bazie: jego dodatkowa kontrola SQL wskazuje kontener pierwotnego stosu. Dodano odmowę uruchomienia testu dla innego portu przed utworzeniem danych, aby uniknąć pozornego potwierdzenia; test na pierwotnym stosie przeszedł, a inny port został odrzucony. Testy usuwania konta i poczty na nowym stosie nie są częścią powyższego wyniku. Pełna weryfikacja ścieżek, dostępności, awarii i usług docelowych pozostaje otwarta.
 - 28.11.2026, F05, test usuwania konta na nowej bazie: test powiązano z jawną listą lokalnych stosów; przed utworzeniem fikcyjnych kont sprawdza on porty lokalne i sieć kontenerów API oraz bazy. Na nowej odrębnej bazie zastosowano wszystkie 17 migracji i test przeszedł: sprawdził przekazanie wspólnej listy, zachowanie jej historii, usunięcie prywatnej listy z historią i odmowę dostępu po usunięciu. Test przeszedł także na pierwotnym i drugim lokalnym stosie; niewskazany port odrzucono przed tworzeniem danych. Kontrola N1–N3 obejmuje opisane ścieżki dostępu, przekazania i historii; N4 pozostaje oparty na wcześniejszych próbach, N5: wyłącznie fikcyjne konta i lokalne stosy. Dwa dodatkowe stosy zatrzymano z zachowaniem wolumenów; próba nie obejmuje konfiguracji produkcyjnej ani warunków usług.
