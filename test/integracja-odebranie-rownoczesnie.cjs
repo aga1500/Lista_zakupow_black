@@ -118,6 +118,50 @@ test('odebranie dostępu i zapisy listy są uporządkowane', { timeout: 60000 },
         sql('drop trigger if exists test_f05_wstrzymaj_zaproszenie on public.zaproszenia_list; drop function if exists public.test_f05_wstrzymaj_zaproszenie();');
       }
     }
+    for (const pierwsze of ['przyjecie', 'odebranie']) {
+      const f = await fixture();
+      const c = nowy();
+      const konto = await c.auth.signUp({ email: `test-${randomUUID()}@example.test`, password: `Test-${randomUUID()}-aA1!` });
+      assert.ok(!konto.error && konto.data.session);
+      konta.push(c);
+      const kod = randomBytes(32).toString('hex');
+      assert.ok(!(await f.b.rpc('utworz_zaproszenie', { wybrana_lista: f.lista, kod_wejscie: kod })).error);
+      if (pierwsze === 'przyjecie') {
+        sql(`create function public.test_f05_wstrzymaj_przyjecie() returns trigger language plpgsql as $$ begin if old.autor='${f.idB}'::uuid and new.wykorzystane is not null then perform pg_advisory_xact_lock(78811227); end if; return new; end $$; create trigger test_f05_wstrzymaj_przyjecie before update on public.zaproszenia_list for each row execute function public.test_f05_wstrzymaj_przyjecie();`);
+        const blokada = sesjaSql('select pg_advisory_lock(78811227);');
+        try {
+          await blokada.gotowa;
+          const przyjecie = c.rpc('przyjmij_zaproszenie', { kod_zaproszenia: kod }).then(wynik => wynik);
+          await czekajNaBlokade("select count(*) from pg_locks where locktype='advisory' and objid=78811227 and not granted;");
+          const odebranie = f.a.rpc('odbierz_dostep', { wybrana_lista: f.lista, uczestnik: f.idB }).then(wynik => wynik);
+          await czekajNaBlokade("select count(*) from pg_stat_activity where wait_event_type='Lock' and query like '%odbierz_dostep%';");
+          blokada.proces.stdin.write('select pg_advisory_unlock(78811227);\n');
+          const wynik = await przyjecie;
+          assert.ok(!wynik.error); assert.equal(wynik.data, f.lista);
+          assert.equal((await odebranie).data, true);
+          const dostep = await c.from('listy').select('id').eq('id', f.lista);
+          assert.ok(!dostep.error); assert.equal(dostep.data.length, 1);
+        } finally {
+          blokada.proces.stdin.end(); blokada.proces.kill();
+          sql('drop trigger if exists test_f05_wstrzymaj_przyjecie on public.zaproszenia_list; drop function if exists public.test_f05_wstrzymaj_przyjecie();');
+        }
+      } else {
+        const odbieranie = sesjaSql(`begin; select set_config('request.jwt.claim.sub','${f.idA}',true); select public.odbierz_dostep('${f.lista}'::uuid,'${f.idB}'::uuid);`);
+        try {
+          await odbieranie.gotowa;
+          const przyjecie = c.rpc('przyjmij_zaproszenie', { kod_zaproszenia: kod }).then(wynik => wynik);
+          await czekajNaBlokade("select count(*) from pg_stat_activity where wait_event_type='Lock' and query like '%przyjmij_zaproszenie%';");
+          odbieranie.proces.stdin.write('commit;\n');
+          assert.ok((await przyjecie).error);
+          const dostep = await c.from('listy').select('id').eq('id', f.lista);
+          assert.ok(!dostep.error); assert.equal(dostep.data.length, 0);
+        } finally { odbieranie.proces.stdin.end(); odbieranie.proces.kill(); }
+      }
+      const zaproszenia = await f.a.rpc('lista_zaproszen', { wybrana_lista: f.lista });
+      assert.ok(!zaproszenia.error); assert.equal(zaproszenia.data.length, 0);
+      const dostepUczestnika = await f.b.from('listy').select('id').eq('id', f.lista);
+      assert.ok(!dostepUczestnika.error); assert.equal(dostepUczestnika.data.length, 0);
+    }
     for (const [tabela, rodzaj] of [['produkty', 'INSERT'], ['produkty', 'DELETE'], ['kategorie', 'INSERT'], ['kategorie', 'DELETE']]) {
       const f = await fixture();
       const warunek = tabela === 'produkty'
