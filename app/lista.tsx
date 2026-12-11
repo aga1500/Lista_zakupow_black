@@ -18,7 +18,7 @@ const przyklad = [
 type Produkt = { id: string; nazwa: string; kolejnosc: number; wybrany: boolean; jednostka: 'szt.' | 'kg'; ilosc: number; wersja: number };
 type Kategoria = { id: string; nazwa: string; kolejnosc: number; produkty: Produkt[] };
 
-function Dodaj({ klient, tabela, rodzic, poZapisie, zablokowane = false, wyjasnienieBlokady }: { klient: SupabaseClient; tabela: 'kategorie' | 'produkty'; rodzic: string; poZapisie: (cel: string | null) => void; zablokowane?: boolean; wyjasnienieBlokady?: React.ReactNode }) {
+function Dodaj({ klient, tabela, rodzic, poZapisie, zablokowane = false, tylkoZapis = false, wyjasnienieBlokady }: { klient: SupabaseClient; tabela: 'kategorie' | 'produkty'; rodzic: string; poZapisie: (cel: string | null) => void; zablokowane?: boolean; tylkoZapis?: boolean; wyjasnienieBlokady?: React.ReactNode }) {
   const [nazwa, ustawNazwe] = useState('');
   const [blad, ustawBlad] = useState('');
   const [trwa, ustawTrwa] = useState(false);
@@ -41,7 +41,7 @@ function Dodaj({ klient, tabela, rodzic, poZapisie, zablokowane = false, wyjasni
     } catch { ustawBlad('Nie udało się zapisać. Spróbuj ponownie.'); }
     finally { ustawTrwa(false); }
   }
-  return <form ref={formularz} className="dodawanie" onSubmit={dodaj} noValidate>
+  return <form ref={formularz} className="dodawanie" data-zapis-trwa={trwa || tylkoZapis || undefined} onSubmit={dodaj} noValidate>
     <label>{tabela === 'kategorie' ? 'Nowa kategoria' : 'Nowy produkt'} <input data-dodaj={`${tabela}-${rodzic}`} value={nazwa} maxLength={80} onChange={e => ustawNazwe(e.target.value)} /></label>{' '}
     <button type="submit" disabled={trwa || zablokowane}>Dodaj {etykieta}</button>
     {zablokowane && wyjasnienieBlokady}
@@ -49,7 +49,7 @@ function Dodaj({ klient, tabela, rodzic, poZapisie, zablokowane = false, wyjasni
   </form>;
 }
 
-function Wiersz({ produkt, klient, poZapisie, poZmianie, onBlokada }: { produkt: Produkt; klient: SupabaseClient; poZapisie: () => void; poZmianie: (produkt: Produkt) => void; onBlokada: (id: string, blokada: boolean) => void }) {
+function Wiersz({ produkt, klient, poZapisie, poZmianie, onBlokada }: { produkt: Produkt; klient: SupabaseClient; poZapisie: () => void; poZmianie: (produkt: Produkt) => void; onBlokada: (id: string, blokada: 'zapis' | 'uwaga' | null) => void }) {
   const [nazwa, ustawNazwe] = useState(produkt.nazwa);
   const [wybrany, ustawWybrany] = useState(produkt.wybrany);
   const [ilosc, ustawIlosc] = useState(String(produkt.ilosc));
@@ -73,7 +73,7 @@ function Wiersz({ produkt, klient, poZapisie, poZmianie, onBlokada }: { produkt:
   const poprzedniFokus = useRef<HTMLElement | null>(null);
   const zapisane = useRef({ nazwa, ilosc, jednostka });
   const przywrocFokus = useRef(false);
-  useEffect(() => { onBlokada(produkt.id, trwa || edycja || wprowadzanieIlosci || !!blad || konflikt !== null); return () => onBlokada(produkt.id, false); }, [produkt.id, trwa, edycja, wprowadzanieIlosci, blad, konflikt, onBlokada]);
+  useEffect(() => { onBlokada(produkt.id, edycja || wprowadzanieIlosci || !!blad || konflikt !== null ? 'uwaga' : trwa ? 'zapis' : null); return () => onBlokada(produkt.id, null); }, [produkt.id, trwa, edycja, wprowadzanieIlosci, blad, konflikt, onBlokada]);
   useEffect(() => { if (edycja) poleNazwy.current?.focus(); }, [edycja]);
   useEffect(() => { if (wprowadzanieIlosci) { poleIlosci.current?.focus(); poleIlosci.current?.select(); } else if (fokusPoIlosci.current) { fokusPoIlosci.current = false; przyciskIlosci.current?.focus(); } }, [wprowadzanieIlosci]);
   useEffect(() => { if (!edycja && przywrocFokus.current) { przywrocFokus.current = false; przyciskEdycji.current?.focus(); } }, [edycja]);
@@ -145,13 +145,13 @@ function Wiersz({ produkt, klient, poZapisie, poZmianie, onBlokada }: { produkt:
     } catch { ustawBlad('Nie udało się odświeżyć produktu. Sprawdź połączenie i spróbuj ponownie.'); }
     finally { ustawTrwa(false); }
   }
-  return <li className="produkt" data-wiersz-produktu={produkt.id} tabIndex={-1}>
+  return <li className="produkt" data-wiersz-produktu={produkt.id} data-zapis-trwa={trwa && !edycja && !wprowadzanieIlosci && !blad && konflikt === null || undefined} tabIndex={-1}>
     <div className="produkt-skrot">
       <label><input ref={poleWyboru} type="checkbox" checked={wybrany} aria-disabled={trwa || edycja || wprowadzanieIlosci || konflikt !== null} onChange={e => { if (trwa || edycja || wprowadzanieIlosci || konflikt !== null) return; const wybor = e.target.checked; ustawWybrany(wybor); poprzedniFokus.current = poleWyboru.current; void zapisz(wersja, wybor); }} /> <span>{zapisane.current.nazwa}</span></label>
-      <div className="produkt-parametry"><div className="ilosc-kontrolki"><button type="button" aria-label={`Zmniejsz ilość: ${zapisane.current.nazwa}`} aria-disabled={trwa || edycja || wprowadzanieIlosci || konflikt !== null || !!blad || !wybrany} onClick={e => { if (!wybrany) return; poprzedniFokus.current = e.currentTarget; zmienIlosc(-1); }}>−</button>
+      <div className="produkt-parametry"><div className="ilosc-kontrolki"><button type="button" data-niewybrany={!wybrany || undefined} aria-label={`Zmniejsz ilość: ${zapisane.current.nazwa}`} aria-disabled={trwa || edycja || wprowadzanieIlosci || konflikt !== null || !!blad || !wybrany} onClick={e => { if (!wybrany) return; poprzedniFokus.current = e.currentTarget; zmienIlosc(-1); }}>−</button>
       {wprowadzanieIlosci ? <input ref={poleIlosci} className="ilosc-wpis" aria-label={`Wpisz ilość: ${zapisane.current.nazwa}`} inputMode={jednostka === 'kg' ? 'decimal' : 'numeric'} value={ilosc} disabled={trwa || konflikt !== null} onChange={e => { ustawIlosc(e.target.value); ustawBlad(''); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void zatwierdzIlosc(); } else if (e.key === 'Escape') { e.preventDefault(); anulujIlosc(); } }} /> : <button ref={przyciskIlosci} className="produkt-ilosc" type="button" aria-label={`Wpisz ilość: ${zapisane.current.nazwa}, obecnie ${wybrany ? zapisane.current.ilosc.replace('.', ',') : '0'} ${jednostka}`} aria-disabled={trwa || edycja || konflikt !== null || !!blad} onClick={() => { if (trwa || edycja || konflikt !== null || blad) return; ustawIlosc(wybrany ? zapisane.current.ilosc : ''); ustawWprowadzanieIlosci(true); ustawZapisano(false); }}>{wybrany ? zapisane.current.ilosc.replace('.', ',') : '0'}</button>}
       <button type="button" aria-label={`Zwiększ ilość: ${zapisane.current.nazwa}`} aria-disabled={trwa || edycja || wprowadzanieIlosci || konflikt !== null || !!blad} onClick={e => { poprzedniFokus.current = e.currentTarget; zmienIlosc(1); }}>+</button></div>
-      <label className="jednostka-wybor"><span className="sr-only">Jednostka: {zapisane.current.nazwa}</span><select value={jednostka} disabled={trwa || edycja || wprowadzanieIlosci || konflikt !== null || !!blad} onChange={e => { const nowa = e.target.value as 'szt.' | 'kg'; const nowaIlosc = iloscPoZmianieJednostki(ilosc, nowa); poprzedniFokus.current = e.currentTarget; ustawIlosc(nowaIlosc); ustawJednostke(nowa); void zapisz(wersja, wybrany, nowaIlosc, nowa); }}><option value="szt.">szt.</option><option value="kg">kg</option></select></label></div>
+      <label className="jednostka-wybor"><span className="sr-only">Jednostka: {zapisane.current.nazwa}</span><select value={jednostka} disabled={edycja || wprowadzanieIlosci || konflikt !== null || !!blad} aria-disabled={trwa || undefined} onChange={e => { if (trwa) { e.currentTarget.value = jednostka; return; } const nowa = e.target.value as 'szt.' | 'kg'; const nowaIlosc = iloscPoZmianieJednostki(ilosc, nowa); poprzedniFokus.current = e.currentTarget; ustawIlosc(nowaIlosc); ustawJednostke(nowa); void zapisz(wersja, wybrany, nowaIlosc, nowa); }}><option value="szt.">szt.</option><option value="kg">kg</option></select></label></div>
       <button ref={przyciskEdycji} type="button" aria-label={`Edytuj ${zapisane.current.nazwa}`} title="Edytuj produkt" aria-expanded={edycja} disabled={trwa || wprowadzanieIlosci} onClick={() => { ustawEdycje(true); ustawZapisano(false); }}>✎</button>
     </div>
     {wprowadzanieIlosci && <div className="ilosc-akcje"><button type="button" disabled={trwa || konflikt !== null} onClick={() => void zatwierdzIlosc()}>Zapisz ilość</button><button type="button" disabled={trwa || konflikt !== null} onClick={anulujIlosc}>Anuluj</button></div>}
@@ -183,7 +183,7 @@ export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClie
   const [zakupy, ustawZakupy] = useState(false);
   const [kolejnosc, ustawKolejnosc] = useState(false);
   const [widok, ustawWidok] = useState<'produkty' | 'podglad' | 'udostepnianie' | 'historia'>('produkty');
-  const [blokady, ustawBlokady] = useState<string[]>([]);
+  const [blokady, ustawBlokady] = useState<{ id: string; rodzaj: 'zapis' | 'uwaga' }[]>([]);
   const [blokadaZakupow, ustawBlokadeZakupow] = useState(false);
   const obszarWidoku = useRef<HTMLElement>(null);
   const fokusPoNawigacji = useRef(false);
@@ -192,7 +192,10 @@ export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClie
   const [blad, ustawBlad] = useState('');
   const [trwa, ustawTrwa] = useState(false);
   const [wersja, ustawWersje] = useState(0);
-  const onBlokada = useCallback((id: string, blokada: boolean) => ustawBlokady(stare => blokada ? (stare.includes(id) ? stare : [...stare, id]) : stare.filter(x => x !== id)), []);
+  const onBlokada = useCallback((id: string, blokada: 'zapis' | 'uwaga' | null) => ustawBlokady(stare => {
+    const pozostale = stare.filter(x => x.id !== id);
+    return blokada ? [...pozostale, { id, rodzaj: blokada }] : pozostale;
+  }), []);
   const poZmianie = useCallback((produkt: Produkt) => ustawKategorie(stare => stare.map(k => ({ ...k, produkty: k.produkty.map(p => p.id === produkt.id ? produkt : p) }))), []);
   useEffect(() => {
     if (stan === 'lista' && !kolejnosc && fokusPoNawigacji.current && obszarWidoku.current) {
@@ -265,8 +268,10 @@ export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClie
     <button type="submit" disabled={trwa}>Utwórz listę</button>
   </form></section>;
   const wybrane = kategorie.flatMap(k => k.produkty).filter(p => p.wybrany).length;
+  const trwaZapisProduktu = blokady.some(b => b.rodzaj === 'zapis');
+  const wymagaUwagi = blokady.some(b => b.rodzaj === 'uwaga');
   function pokazBlokady() {
-    const produkty = kategorie.flatMap(k => k.produkty).filter(p => blokady.includes(p.id));
+    const produkty = kategorie.flatMap(k => k.produkty).filter(p => blokady.some(b => b.id === p.id && b.rodzaj === 'uwaga'));
     return <div className="blokada-dodawania"><p>Aby dodać produkt lub kategorię, zakończ edycję albo sprawdź zapis poniższych produktów:</p>
       {produkty.map(p => <button key={p.id} type="button" className="secondary" onClick={() => {
         const wiersz = obszarWidoku.current?.querySelector<HTMLElement>(`[data-wiersz-produktu="${CSS.escape(p.id)}"]`);
@@ -306,12 +311,12 @@ export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClie
     }}>Ustaw jako domyślną</button>
     {blad && <p role="status">{blad}</p>}
     <button type="button" disabled={blokady.length > 0} onClick={() => ustawKolejnosc(true)}>Zmień kolejność</button><button type="button" disabled={blokady.length > 0} onClick={() => ustawWidok('historia')}>Historia list</button></details>
-    {kategorie.map(k => <section className="kategoria" key={k.id}><h3>{k.nazwa}</h3><ul>{k.produkty.map(p => <Wiersz key={p.id} produkt={p} klient={klient} poZapisie={() => ustawWersje(v => v + 1)} poZmianie={poZmianie} onBlokada={onBlokada} />)}</ul><Dodaj klient={klient} tabela="produkty" rodzic={k.id} zablokowane={blokady.length > 0} wyjasnienieBlokady={blokady.length ? pokazBlokady() : null} poZapisie={poDodaniu} /></section>)}
-    <Dodaj klient={klient} tabela="kategorie" rodzic={listaId} zablokowane={blokady.length > 0} wyjasnienieBlokady={blokady.length ? pokazBlokady() : null} poZapisie={poDodaniu} />
+    {kategorie.map(k => <section className="kategoria" key={k.id}><h3>{k.nazwa}</h3><ul>{k.produkty.map(p => <Wiersz key={p.id} produkt={p} klient={klient} poZapisie={() => ustawWersje(v => v + 1)} poZmianie={poZmianie} onBlokada={onBlokada} />)}</ul><Dodaj klient={klient} tabela="produkty" rodzic={k.id} zablokowane={blokady.length > 0} tylkoZapis={blokady.length > 0 && blokady.every(b => b.rodzaj === 'zapis')} wyjasnienieBlokady={blokady.some(b => b.rodzaj === 'uwaga') ? pokazBlokady() : null} poZapisie={poDodaniu} /></section>)}
+    <Dodaj klient={klient} tabela="kategorie" rodzic={listaId} zablokowane={blokady.length > 0} tylkoZapis={blokady.length > 0 && blokady.every(b => b.rodzaj === 'zapis')} wyjasnienieBlokady={blokady.some(b => b.rodzaj === 'uwaga') ? pokazBlokady() : null} poZapisie={poDodaniu} />
     <button className="primary pelny" type="button" disabled={!wybrane || blokady.length > 0} onClick={() => przejdz('podglad')}>Pokaż listę zakupów</button></>}
-  </section><nav className="bottom-nav" aria-label="Nawigacja główna">
-    <button type="button" aria-current={!zakupy && widok === 'produkty' ? 'page' : undefined} disabled={blokady.length > 0 || (zakupy && blokadaZakupow)} onClick={() => przejdz('produkty')}><span aria-hidden="true">▦</span>Produkty</button>
-    <button type="button" aria-current={!zakupy && widok === 'podglad' ? 'page' : undefined} disabled={blokady.length > 0 || (zakupy && blokadaZakupow)} onClick={() => przejdz('podglad')}><span aria-hidden="true">☷</span>Moja lista</button>
-    <button type="button" aria-current={zakupy ? 'page' : undefined} disabled={!wybrane || blokady.length > 0 || (zakupy && blokadaZakupow)} onClick={() => przejdz('zakupy')}><span aria-hidden="true">✓</span>Zakupy</button>
+  </section><nav className="bottom-nav" data-zapis-trwa={trwaZapisProduktu && !wymagaUwagi || undefined} aria-label="Nawigacja główna">
+    <button type="button" aria-current={!zakupy && widok === 'produkty' ? 'page' : undefined} disabled={wymagaUwagi || (zakupy && blokadaZakupow)} aria-disabled={trwaZapisProduktu || undefined} onClick={() => przejdz('produkty')}><span aria-hidden="true">▦</span>Produkty</button>
+    <button type="button" aria-current={!zakupy && widok === 'podglad' ? 'page' : undefined} disabled={wymagaUwagi || (zakupy && blokadaZakupow)} aria-disabled={trwaZapisProduktu || undefined} onClick={() => przejdz('podglad')}><span aria-hidden="true">☷</span>Moja lista</button>
+    <button type="button" aria-current={zakupy ? 'page' : undefined} disabled={!wybrane || wymagaUwagi || (zakupy && blokadaZakupow)} aria-disabled={trwaZapisProduktu || undefined} onClick={() => przejdz('zakupy')}><span aria-hidden="true">✓</span>Zakupy</button>
   </nav></>;
 }
