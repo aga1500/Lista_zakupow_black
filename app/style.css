@@ -71,6 +71,8 @@ ul, ol { padding-left: 24px; }
 .overview h3 { margin: 2px 0; }.overview p { margin: 4px 0 0; color: #a4adb0; font-size: 13px; }
 .section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .ustawienia-listy, .konto-menu { margin: 12px 0; color: #a4adb0; }.ustawienia-listy summary, .konto-menu summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+.konto-menu .usun-konto { background: transparent; border-color: #495257; color: #858b8e; font-weight: 500; }
+.konto-menu .usun-konto:hover:not(:disabled), .konto-menu .usun-konto:focus-visible { background: #48292b; border-color: #cc777a; color: #fff0f0; }
 .pelny { display: block; width: 100%; margin: 10px 0; padding: 13px; }
 .podglad ul { list-style: none; margin: 0; padding: 0; }.podglad li { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #343a3e; }.podglad strong { color: #44d17a; white-space: nowrap; }
 .koszyk-kategoria label { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; }.koszyk-kategoria label span { flex: 1; overflow-wrap: anywhere; }.koszyk-kategoria label strong { color: #44d17a; white-space: nowrap; }

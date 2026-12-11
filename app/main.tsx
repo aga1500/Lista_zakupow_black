@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient, type Session } from '@supabase/supabase-js';
 import { Lista } from './lista';
@@ -21,6 +21,11 @@ function Aplikacja() {
   const [zaproszenie, ustawZaproszenie] = useState(poczatkoweZaproszenie);
   const [zaproszonaLista, ustawZaproszonaListe] = useState<string | undefined>();
   const [potwierdzUsuniecie, ustawPotwierdzUsuniecie] = useState(false);
+  const menuKonta = useRef<HTMLDetailsElement>(null);
+  const zamknijKonto = useCallback(() => {
+    if (menuKonta.current) menuKonta.current.open = false;
+    ustawPotwierdzUsuniecie(false);
+  }, []);
   useEffect(() => {
     function odbierzLink() {
       const kod = new URLSearchParams(window.location.hash.slice(1)).get('zaproszenie');
@@ -85,17 +90,17 @@ function Aplikacja() {
     <header className="app-header"><h1>Moje <span>zakupy</span></h1><span className="app-badge">Twoja lista</span></header>
     {!gotowe ? <p>Sprawdzanie sesji…</p> : sesja ? <>
       {zaproszenie && <section><p>Otrzymano zaproszenie do listy.</p><button type="button" disabled={trwa} onClick={() => void przyjmij()}>Przyjmij zaproszenie</button></section>}
-      <details className="konto-menu"><summary>Konto</summary>
+      <details ref={menuKonta} className="konto-menu"><summary>Konto</summary>
       <button type="button" disabled={trwa} onClick={() => void wykonaj('wylogowanie')}>Wyloguj się</button>
-      <section><h2>Usunięcie konta</h2>
-        {!potwierdzUsuniecie ? <button type="button" disabled={trwa} onClick={() => ustawPotwierdzUsuniecie(true)}>Usuń konto</button> : <div role="alert">
+      <section>
+        {!potwierdzUsuniecie ? <button className="usun-konto" type="button" disabled={trwa} onClick={() => ustawPotwierdzUsuniecie(true)}>Usuń konto</button> : <div role="alert">
           <p>Konto zostanie trwale usunięte. Własność wspólnych list przejdzie na uczestnika, który dołączył najwcześniej; listy bez uczestników i ich historia zostaną usunięte.</p>
           <button type="button" disabled={trwa} onClick={() => void usunKonto()}>Potwierdź usunięcie konta</button>{' '}
           <button type="button" disabled={trwa} onClick={() => ustawPotwierdzUsuniecie(false)}>Anuluj</button>
         </div>}
       </section>
       </details>
-      <Lista key={`${sesja.user.id}-${zaproszonaLista ?? ''}`} klient={supabase} konto={sesja.user.id} zaproszonaLista={zaproszonaLista} />
+      <Lista key={`${sesja.user.id}-${zaproszonaLista ?? ''}`} klient={supabase} konto={sesja.user.id} zaproszonaLista={zaproszonaLista} onZmianaWidoku={zamknijKonto} />
     </> : <>
       <h2>Konto</h2>
       {zaproszenie && <p>Aby przyjąć zaproszenie, zaloguj się lub utwórz konto.</p>}

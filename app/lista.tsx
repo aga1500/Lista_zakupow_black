@@ -171,7 +171,7 @@ function Wiersz({ produkt, klient, poZapisie, poZmianie, onBlokada }: { produkt:
   </li>;
 }
 
-export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClient; konto: string; zaproszonaLista?: string }) {
+export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku }: { klient: SupabaseClient; konto: string; zaproszonaLista?: string; onZmianaWidoku: () => void }) {
   const [stan, ustawStan] = useState<'laduje' | 'wybor' | 'lista' | 'blad'>('laduje');
   const [wariant, ustawWariant] = useState<'wlasna' | 'przyklad'>('wlasna');
   const [wpis, ustawWpis] = useState('');
@@ -183,6 +183,12 @@ export function Lista({ klient, konto, zaproszonaLista }: { klient: SupabaseClie
   const [zakupy, ustawZakupy] = useState(false);
   const [kolejnosc, ustawKolejnosc] = useState(false);
   const [widok, ustawWidok] = useState<'produkty' | 'podglad' | 'udostepnianie' | 'historia'>('produkty');
+  const poprzedniWidok = useRef({ widok, zakupy, kolejnosc, wybranaLista });
+  useEffect(() => {
+    const poprzedni = poprzedniWidok.current;
+    if (poprzedni.widok !== widok || poprzedni.zakupy !== zakupy || poprzedni.kolejnosc !== kolejnosc || poprzedni.wybranaLista !== wybranaLista) onZmianaWidoku();
+    poprzedniWidok.current = { widok, zakupy, kolejnosc, wybranaLista };
+  }, [widok, zakupy, kolejnosc, wybranaLista, onZmianaWidoku]);
   const [blokady, ustawBlokady] = useState<{ id: string; rodzaj: 'zapis' | 'uwaga' }[]>([]);
   const [blokadaZakupow, ustawBlokadeZakupow] = useState(false);
   const obszarWidoku = useRef<HTMLElement>(null);
