@@ -10,6 +10,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
   const [uczestnicy, ustawUczestnikow] = useState<Uczestnik[]>([]);
   const [zaproszenia, ustawZaproszenia] = useState<Zaproszenie[]>([]);
   const [link, ustawLink] = useState('');
+  const [stanKopii, ustawStanKopii] = useState<'brak' | 'skopiowano' | 'blad'>('brak');
   const kodZaproszenia = useRef<string | null>(null);
   const wysylkaTrwa = useRef(false);
   const naglowekDostepu = useRef<HTMLHeadingElement>(null);
@@ -40,7 +41,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
 
   async function wykonaj(akcja: 'profil' | 'utworz' | 'cofnij' | 'odbierz', id?: string) {
     ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
-    if (akcja === 'utworz') ustawLink('');
+    if (akcja === 'utworz') { ustawLink(''); ustawStanKopii('brak'); }
     try {
       if (akcja === 'profil') {
         if (!nazwa.trim()) { ustawBlad('Wpisz nazwę wyświetlaną.'); return; }
@@ -108,7 +109,18 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       <button type="submit" aria-disabled={trwa}>Wyślij zaproszenie</button>
       {import.meta.env.DEV && <p>Do testów użyj fikcyjnego adresu w domenie example.test.</p>}
     </form>
-    {link && <p><label>Link zaproszenia <input readOnly value={link} /></label><br />Skopiuj link i przekaż go wybranej osobie.</p>}
+    {link && <div className="zaproszenie-kopiowanie">
+      <p>Link zaproszenia</p>
+      <button type="button" className="link-do-kopiowania" aria-label="Skopiuj link zaproszenia" onClick={async () => {
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error();
+          await navigator.clipboard.writeText(link);
+          ustawStanKopii('skopiowano');
+        } catch { ustawStanKopii('blad'); }
+      }}><span aria-hidden="true">{link}</span><span className="link-kopiuj-etykieta" aria-hidden="true">Kopiuj link</span></button>
+      {stanKopii === 'skopiowano' && <p role="status">Link skopiowany. Możesz go wkleić i wysłać wybranej osobie.</p>}
+      {stanKopii === 'blad' && <div role="alert"><p>Nie udało się skopiować automatycznie. Zaznacz i skopiuj link poniżej.</p><label>Link do ręcznego skopiowania <input readOnly value={link} onFocus={e => e.currentTarget.select()} /></label></div>}
+    </div>}
     {zaproszenia.length > 0 && <><h3>Aktywne zaproszenia</h3><p>Numery oznaczają obecną kolejność i mogą się zmienić po odświeżeniu listy.</p><ul>{zaproszenia.map((z, i) => <li key={z.id}>Zaproszenie {i + 1} ({new Date(z.utworzone).toLocaleString('pl-PL')}){' '}
       <button type="button" disabled={trwa} aria-label={`Cofnij zaproszenie ${i + 1}`} onClick={() => void wykonaj('cofnij', z.id)}>Cofnij zaproszenie</button>
     </li>)}</ul></>}

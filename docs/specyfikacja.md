@@ -31,7 +31,8 @@ Wszystkie dane są zwykłe, chyba że oznaczono inaczej; treść wpisywana przez
 | Konto: identyfikator, dane logowania według wybranej usługi (osobowe) | usługa logowania i użytkownik; widoczność uczestnikom zależy od Q2 | rozpoznanie użytkownika, dostęp |
 | Lista: identyfikator, właściciel, uczestnicy i ich uprawnienia, status domyślnej | aplikacja i użytkownicy; uczestnicy listy | wspólna lista i kontrola dostępu |
 | Kategoria: nazwa, kolejność, lista | użytkownik; uczestnicy listy | porządkowanie produktów |
-| Produkt: nazwa, kategoria, kolejność, wybranie, ilość, jednostka szt./kg, stan w koszyku | użytkownik; uczestnicy listy | planowanie i realizacja zakupów |
+| Produkt: nazwa, kategoria, kolejność, wybranie, ilość, jednostka szt./kg | użytkownik; uczestnicy listy | planowanie zakupów |
+| Osobisty koszyk: produkt i jego oznaczenie przez daną osobę | dana osoba z dostępem do listy | oznaczanie własnych zakupów |
 | Kopia historyczna: lista źródłowa, data zakupów, kategoria ostatnia lub zapisana na życzenie, kopia kategorii i produktów | aplikacja zapisuje na polecenie lub przy zakończeniu; uczestnicy listy | ponowne wykorzystanie zakupów |
 
 Historia jest kopią; jej wczytanie nie zmienia zapisanej kopii. Nazwy historii zawierają datę i numer kolejny według DEC-21. Żadne pole nie jest przekazywane do AI. Usuwanie danych: Q4.
@@ -87,6 +88,8 @@ F00 fundament; F01 konto; F02 lista domyślna; F03 produkty i jednostki; F04 zak
 - DEC-28: ekran wyboru produktów korzysta z przycisków plus i minus; krok wynosi 1 dla sztuk i 0,1 dla kilogramów. Jednostkę można zmienić przy każdym produkcie, a nowy produkt domyślnie ma jednostkę szt. Po wyborze dostępny jest osobny podgląd listy, z którego można przejść do zakupów, wrócić do produktów lub otworzyć udostępnianie. Główne widoki mają dolną nawigację Produkty, Moja lista i Zakupy (decyzja właścicielki, 29.11.2026).
 - DEC-29: przy zmianie jednostki na sztuki ilość niedopuszczalna dla sztuk zostaje automatycznie ustawiona na 1, np. 1,1 kg → 1 szt.; poprawna ilość pozostaje bez zmian. Decyzja zastępuje fragment DEC-23 wymagający ręcznej korekty niepoprawnej ilości (decyzja właścicielki, 29.11.2026).
 - DEC-30: ilość produktu można wpisać z klawiatury po wybraniu liczby na liście; nadal dostępne są przyciski plus i minus oraz ograniczenia z DEC-19–20 (decyzja właścicielki, 29.11.2026).
+- DEC-31: po przyjęciu zaproszenia aplikacja otwiera podgląd udostępnionej listy z wybranymi produktami; uczestnik może wrócić do wyboru i dodawania produktów (decyzja właścicielki, 11.12.2026).
+- DEC-32: każda osoba ma osobne oznaczenia koszyka na wspólnej liście; zaproszony zaczyna z pustym koszykiem, a powrót do trwających zakupów zachowuje jego oznaczenia. Zakończenie zakupów czyści tylko koszyk osoby kończącej, a oznaczenia pozostałych pozostają bez zmian. Usunięcie produktu z wyboru czyści jego oznaczenia we wszystkich koszykach. Dotychczasowe wspólne oznaczenia zachowuje właścicielka listy. Decyzja uściśla DEC-14 i DEC-24 (decyzja właścicielki, 11.12.2026).
 - A1: sztuki dodatnie całkowite; kilogramy dopuszczają ułamki, np. 0,5. A2: kolejność wspólna. A3: historia jest niezmienną kopią przy edycji wczytanej listy. A4: błąd zapisu zachowuje wpisy i nie pokazuje sukcesu. A5: dostęp po zalogowaniu i zaproszeniu. A1–A5 zaakceptowane przez właściciela 15.11.2026.
 
 ## 12. Pytania otwarte i ryzyka

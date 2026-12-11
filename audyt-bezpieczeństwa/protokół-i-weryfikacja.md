@@ -1,0 +1,56 @@
+# PR2 — protokół i wyniki, 29.11.2026
+
+Status: audyt niezakończony. Zakres: lokalny projekt testowy; aplikacja według README nie jest wdrożona. Skan zapisano przed poprawkami w `raport-agenta.md`. Nie sprawdzano produkcji ani danych prywatnych.
+
+## 1. Protokół i stawka
+
+Zawsze:
+
+1. Klucz tajny w kodzie strony: wyciek umożliwiłby przejęcie danych wszystkich użytkowników.
+2. RLS na tabelach: brak reguł może udostępnić dane użytkowników osobom mającym dostęp do API.
+3. Dostęp bez logowania: obcy może odczytać lub zmienić prywatne listy użytkowników.
+4. Dostęp do cudzych rekordów: obce konto może poznać lub zmienić listę albo historię właściciela.
+5. Rejestracja i logowanie anonimowe: nieświadomie otwarta rejestracja pozwala obcej osobie uzyskać uprawnienia zalogowanego.
+6. Dane syntetyczne: prawdziwe dane w środowisku testowym mogą trafić do agentów lub osób testujących.
+7. Warunki reguł RLS: zbyt szeroka reguła może ujawnić listy innych użytkowników mimo włączonego RLS.
+8. Sekrety w repozytorium i historii: ujawniony klucz może dać osobie postronnej dostęp do danych wszystkich użytkowników.
+
+Wyrywkowo:
+
+9. Uprawnienia ról po zmianach GRANT: nadanie ich niewłaściwej roli może otworzyć dane osobom postronnym.
+10. Widoki i funkcje omijające RLS: błędna funkcja może ujawnić lub zmienić prywatne listy mimo polityk tabel; sprawdzić przed wdrożeniem, bo istnieją funkcje SECURITY DEFINER.
+11. Storage: publiczny zasobnik mógłby ujawnić pliki użytkowników; obecnie brak potwierdzonego użycia przez aplikację.
+12. Potwierdzenie e-maila i ważność linków: brak weryfikacji pozwoliłby utworzyć konto na cudzy adres; lokalnie potwierdzenie jest wyłączone, docelowe ustawienia trzeba ustalić przed produkcją.
+
+## 2. Skan
+
+Pełny oryginalny prompt i pełny raport agenta: `raport-agenta.md`. Rola agenta: wyłącznie czytelnik plików; bez zapytania do bazy i bez zmian.
+
+## 3. Próby wykonane przez agenta prowadzącego
+
+Przed próbą w wykazie okien Chrome nie było okna oznaczonego incognito. Otworzono nowe okno incognito. Pierwsza próba wejścia na `http://127.0.0.1:5173/` zakończyła się `ERR_CONNECTION_TIMED_OUT` wskutek ograniczeń środowiska, bez odpowiedzi HTTP. Po uruchomieniu serwera poza ograniczeniem, wyłącznie na localhost, z celowo fikcyjnym kluczem publikowalnym, otwarto `http://127.0.0.1:5174/` i `http://127.0.0.1:5174/lista`: oba widoki pokazały formularz konta, bez list. Kod statusu i odpowiedź Network nie zostały ustalone. Klucz był nieprawidłowy, więc wynik nie dowodzi izolacji bazy. Okno zamknięto.
+
+Nie przeprowadzono próby rejestracji, logowania na konta A i B ani odczytu rekordu A z B. Nie ustalono statusu i treści odpowiedzi z Network. Faktyczną samodzielną próbę właścicielki oraz próby z poprawnym lokalnym kluczem, wyłącznie na fikcyjnych danych, należy jeszcze wykonać. Nie jest rzetelne przedstawiać prób agenta jako własnych prób właścicielki.
+
+## 4. Raport do powtórzenia
+
+Wszystkie wiersze mają datę 29.11.2026. „Otwarte” oznacza: wykonać przed pokazaniem aplikacji testerom lub publikacją; wyników dotychczasowych prób nie należy uzupełniać domysłami.
+
+| Nr | Co i jak powtórzyć | Oczekiwane → obserwowane | Poprawka, commit, ponowny test |
+| --- | --- | --- | --- |
+| 1 | Na lokalnym stosie uruchom aplikację z poprawnym testowym kluczem publicznym; w DevTools Network obejrzyj nagłówek apikey żądania do API i kod klienta, bez zapisywania wartości. | Tylko klucz publiczny → agent przejrzał kod i walidator; rzeczywistego żądania nie sprawdzono. | Otwarte; przed testami z ludźmi sprawdzić Network. Poprawki, commita i ponownego testu brak. |
+| 2 | W lokalnym Studio sprawdź listę tabel aplikacji i włączenie RLS, porównaj z migracjami. | RLS na każdej tabeli danych → agent znalazł włączenie w migracjach 13 tabel; aktywnej bazy nie sprawdzono. | Otwarte; przed testami z ludźmi sprawdzić rzeczywisty schemat. Poprawki, commita i ponownego testu brak. |
+| 3 | Zamknij okna incognito, uruchom aplikację z prawidłowym lokalnym kluczem; w nowym incognito bez sesji otwórz `/` i `/lista`, w Network odczytaj odpowiedzi REST; sprawdź także bezpośrednie żądania. | Brak cudzych danych i odmowa lub puste wyniki → formularz konta z fikcyjnym kluczem; Network nie sprawdzono. | Otwarte; wykonać przed testami z ludźmi. Poprawki, commita i ponownego testu brak. |
+| 4 | Na fikcyjnym koncie A utwórz prywatną listę; na innym koncie B w incognito spróbuj odczytać i zmienić jej rekord także bezpośrednio przez API. | Brak odczytu i zmiany → nie wykonano. | Otwarte; wykonać przed testami z ludźmi. Poprawki, commita i ponownego testu brak. |
+| 5 | Sprawdź `supabase/config.toml` sekcję auth i ustawienia działającej usługi; spróbuj rejestracji fikcyjnego konta i logowania anonimowego. | Zgodnie z decyzją dla środowiska → w lokalnym pliku rejestracja włączona, anonimowe logowanie wyłączone; działania usługi nie sprawdzono. | Otwarte: potwierdzić lokalny zamiar i osobno ustalić docelowe ustawienia przed wdrożeniem. Poprawki, commita i ponownego testu brak. |
+| 6 | Sprawdź `supabase/seed.sql` i fikcyjne fixture; właścicielka weryfikuje skład działającej bazy bez przekazywania agentowi prywatnych danych. | Wyłącznie dane fikcyjne → częściowy przegląd fixture przez agenta; zawartości bazy nie sprawdzono. | Otwarte; właścicielka sprawdza przed testami. Poprawki, commita i ponownego testu brak. |
+| 7 | W lokalnym Studio przejrzyj wszystkie polityki SELECT, INSERT, UPDATE i DELETE oraz funkcje autoryzacyjne; wykonaj próby z punktów 3 i 4. | Wyłącznie dostęp według członkostwa → w migracjach agent nie znalazł dosłownego `using (true)`; działania wszystkich reguł nie sprawdzono. | Otwarte; sprawdzić przed testami z ludźmi. Poprawki, commita i ponownego testu brak. |
+| 8 | Przejrzyj `.gitignore`, listę śledzonych plików i historię narzędziem maskującym wyniki, bez odczytu plików `.env`; podejrzenie sekretu zgłoś właścicielce bez jego ujawnienia. | Brak prawdziwych sekretów → ograniczony przegląd agenta wskazał fikcyjne atrapy; pełnej historii nie sprawdzono. | Otwarte; sprawdzić przed publikacją repozytorium. Poprawki, commita i ponownego testu brak. |
+
+Wyrywkowe otwarte: 9 i 10 — przejrzeć efektywne uprawnienia i każdą dostępną funkcję SECURITY DEFINER przed wdrożeniem; 11 — sprawdzić zasobniki przed wdrożeniem albo wprowadzeniem plików; 12 — ustalić politykę potwierdzania i ważność linków przed wdrożeniem. Lokalna rejestracja z wyłączonym potwierdzeniem jest konfiguracją testową, nie dowodem bezpiecznej konfiguracji produkcji.
+
+Weryfikacja fundamentu: `npm test` 13/13 po ponowieniu poza ograniczeniem localhost; pierwsza próba miała trzy błędy EACCES. To obejmuje testy F00 i konfiguracji, nie pełne N1–N4. N1–N3 i N4 wymagają osobnych prób dostępu, historii i błędu zapisu; N5 częściowo sprawdzono na fikcyjnej konfiguracji, bez kontroli danych bazy i pełnej historii.
+
+## 5. Wniosek
+
+Nie ma podstaw do stwierdzenia rozbieżności: agent nie wykonywał próby przeglądarkowej, a sprawdzenie formularza z fikcyjnym kluczem nie weryfikuje jego twierdzenia o uprawnieniach `anon`. Przy kolejnych zmianach najpierw zachowam raport statyczny, a następnie wykonam osobno powtarzalne próby na działającym środowisku testowym, dwóch fikcyjnych kontach i w świeżym oknie incognito; dopiero po nich ocenię skuteczność zabezpieczeń.

@@ -182,7 +182,7 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku }: { klie
   const [sprawdzStan, ustawSprawdzStan] = useState(false);
   const [zakupy, ustawZakupy] = useState(false);
   const [kolejnosc, ustawKolejnosc] = useState(false);
-  const [widok, ustawWidok] = useState<'produkty' | 'podglad' | 'udostepnianie' | 'historia'>('produkty');
+  const [widok, ustawWidok] = useState<'produkty' | 'podglad' | 'udostepnianie' | 'historia'>(zaproszonaLista ? 'podglad' : 'produkty');
   const poprzedniWidok = useRef({ widok, zakupy, kolejnosc, wybranaLista });
   useEffect(() => {
     const poprzedni = poprzedniWidok.current;

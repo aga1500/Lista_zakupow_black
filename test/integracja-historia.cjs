@@ -79,7 +79,7 @@ test('historia, limit, dostęp, prywatna kopia i zakończenie zakupów', async (
   const operacjaZakonczenia = randomUUID();
   const bezPotwierdzenia = await a.rpc('zakoncz_zakupy', { wybrana_lista: lista, operacja_wejscie: operacjaZakonczenia });
   assert.equal(bezPotwierdzenia.data?.status, 'braki');
-  assert.equal((await a.from('produkty').select('w_koszyku').eq('id', p.id).single()).data.w_koszyku, true);
+  assert.equal((await a.from('osobiste_koszyki').select('produkt_id').eq('produkt_id', p.id)).data.length, 1);
   const konce = await Promise.all([a, a].map(klient => klient.rpc('zakoncz_zakupy', { wybrana_lista: lista, operacja_wejscie: operacjaZakonczenia, potwierdz_braki: true })));
   assert.ok(konce.every(w => !w.error && w.data?.status === 'zakonczono' && w.data.id === konce[0].data.id));
   const koniec = konce[0];
@@ -90,10 +90,10 @@ test('historia, limit, dostęp, prywatna kopia i zakończenie zakupów', async (
   assert.equal(poZakupach.data.filter(h => h.rodzaj === 'zapisana').length, 5);
   assert.equal(poZakupach.data.filter(h => h.rodzaj === 'ostatnia').length, 1);
   const po = await a.from('produkty').select('w_koszyku,wybrany,wersja').eq('id', p.id).single();
-  assert.equal(po.data.w_koszyku, false); assert.equal(po.data.wybrany, true); assert.equal(po.data.wersja, 4);
+  assert.equal((await a.from('osobiste_koszyki').select('produkt_id').eq('produkt_id', p.id)).data.length, 0); assert.equal(po.data.wybrany, true); assert.equal(po.data.wersja, 4);
   assert.equal((await a.rpc('ustaw_koszyk', { produkt_id: p.id, oczekiwana_wersja: 4, nowy_stan: true })).data, true);
   assert.deepEqual((await a.rpc('zakoncz_zakupy', { wybrana_lista: lista, operacja_wejscie: operacjaZakonczenia, potwierdz_braki: true })).data, koniec.data);
-  assert.equal((await a.from('produkty').select('w_koszyku').eq('id', p.id).single()).data.w_koszyku, true);
+  assert.equal((await a.from('osobiste_koszyki').select('produkt_id').eq('produkt_id', p.id)).data.length, 1);
   const kolejny = await a.rpc('zakoncz_zakupy', { wybrana_lista: lista, operacja_wejscie: randomUUID(), potwierdz_braki: true });
   assert.equal(kolejny.data?.status, 'zakonczono');
   assert.equal((await a.rpc('zakoncz_zakupy', { wybrana_lista: lista, operacja_wejscie: operacjaZakonczenia, potwierdz_braki: true })).data?.status, 'zastapiono');

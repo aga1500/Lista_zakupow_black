@@ -82,6 +82,10 @@ ul, ol { padding-left: 24px; }
 .bottom-nav[data-zapis-trwa="true"] button[aria-disabled="true"]:not(:disabled) { opacity: 1; }
 .panel h2 { font-size: 21px; }
 .panel ul button { display: inline-block; }
+.zaproszenie-kopiowanie > p { margin-bottom: 6px; }
+.link-do-kopiowania { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; text-align: left; background: #222629; border-color: #495257; font-weight: 400; }
+.link-do-kopiowania > span:first-child { display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #d9e0e1; }
+.link-kopiuj-etykieta { color: #b9f6d0; font-weight: 700; }
 .brakujace { border-color: #836a32; background: #302716; color: #fff4d7; }
 .brakujace h3 { color: #ffdb8a; }
 .kolejnosc > ol { padding: 0; list-style: none; }

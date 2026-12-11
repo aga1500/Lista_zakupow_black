@@ -87,9 +87,14 @@ export function Zakupy({ klient, listaId, wroc, onBlokada }: { klient: SupabaseC
     async function wczytaj() {
       ustawStan('laduje');
       try {
-        const wynik = await klient.from('kategorie').select('id,nazwa,produkty(id,nazwa,ilosc,jednostka,wybrany,w_koszyku,wersja,kolejnosc)').eq('lista_id', listaId).order('kolejnosc');
+        const wynik = await klient.from('kategorie').select('id,nazwa,produkty(id,nazwa,ilosc,jednostka,wybrany,wersja,kolejnosc)').eq('lista_id', listaId).order('kolejnosc');
         if (wynik.error) throw wynik.error;
-        if (aktywne) { ustawKategorie((wynik.data as Kategoria[]).map(k => ({ ...k, produkty: k.produkty.filter(p => p.wybrany).sort((a, b) => a.kolejnosc - b.kolejnosc) }))); ustawStan('gotowe'); }
+        const dane = wynik.data as Kategoria[];
+        const ids = dane.flatMap(k => k.produkty.filter(p => p.wybrany).map(p => p.id));
+        const koszyk = ids.length ? await klient.from('osobiste_koszyki').select('produkt_id').in('produkt_id', ids) : { data: [], error: null };
+        if (koszyk.error) throw koszyk.error;
+        const oznaczone = new Set((koszyk.data ?? []).map(o => o.produkt_id));
+        if (aktywne) { ustawKategorie(dane.map(k => ({ ...k, produkty: k.produkty.filter(p => p.wybrany).map(p => ({ ...p, w_koszyku: oznaczone.has(p.id) })).sort((a, b) => a.kolejnosc - b.kolejnosc) }))); ustawStan('gotowe'); }
       } catch { if (aktywne) ustawStan('blad'); }
     }
     void wczytaj();
