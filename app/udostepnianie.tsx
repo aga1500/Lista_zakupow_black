@@ -103,12 +103,12 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
     <h3>Uczestnicy</h3><ul>{uczestnicy.map(u => <li key={u.uzytkownik}>{u.nazwa}{u.wlasciciel ? ' (właściciel)' : ''}{' '}
       {wlasciciel && !u.wlasciciel && <button type="button" disabled={trwa} onClick={() => void wykonaj('odbierz', u.uzytkownik)}>Odbierz dostęp</button>}
     </li>)}</ul>
-    <button type="button" disabled={trwa} onClick={() => void wykonaj('utworz')}>Utwórz link zaproszenia</button>
-    <form onSubmit={wyslijEmail}>
+    <form className="zaproszenie-email" onSubmit={wyslijEmail}>
       <label>Adres e-mail <input type="email" autoComplete="off" value={email} onChange={e => ustawEmail(e.target.value)} required /></label>{' '}
       <button type="submit" aria-disabled={trwa}>Wyślij zaproszenie</button>
       {import.meta.env.DEV && <p>Do testów użyj fikcyjnego adresu w domenie example.test.</p>}
     </form>
+    <button type="button" disabled={trwa} onClick={() => void wykonaj('utworz')}>Utwórz link zaproszenia</button>
     {link && <div className="zaproszenie-kopiowanie">
       <p>Link zaproszenia</p>
       <button type="button" className="link-do-kopiowania" aria-label="Skopiuj link zaproszenia" onClick={async () => {

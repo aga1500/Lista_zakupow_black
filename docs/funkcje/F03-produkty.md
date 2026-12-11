@@ -7,6 +7,8 @@
 ## Cel i zachowanie
 Uczestnik tworzy własne kategorie i produkty, wybiera produkty, ustala ilość oraz jednostkę szt. albo kg. Zmiany zapisują się we wspólnej liście. Granice ilości określają DEC-19–20, konflikty DEC-22, a zmianę jednostki DEC-23.
 
+Zgodnie z DEC-33 uczestnik może zmienić nazwę kategorii oraz po potwierdzeniu usunąć produkt albo kategorię wraz z jej produktami ze wspólnej listy.
+
 ## Kryteria akceptacji
 - F03-KA1 [test, ręcznie]: dodana kategoria i produkt pojawiają się na liście po ponownym otwarciu przez uprawnione konto.
 - F03-KA2 [test]: 2 szt. i 0,5 kg można zapisać; 0 szt. i 1,5 szt. nie są prawidłową dodatnią ilością wybranego produktu.

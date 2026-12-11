@@ -39,6 +39,8 @@ ul, ol { padding-left: 24px; }
 .produkt form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 10px 12px; }
 .produkt form > label:first-child, .produkt form > [role], .produkt form > div { grid-column: 1 / -1; }
 .produkt form > button { justify-self: start; }
+.edycja-produktu-akcje, .edycja-kategorii-akcje { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.edycja-produktu-akcje button, .edycja-kategorii-akcje button { width: 100%; min-width: 0; margin: 0; padding: 8px 4px; font-size: .85rem; line-height: 1.2; }
 .produkt-skrot { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; column-gap: 4px; }
 .produkt-skrot > label { grid-column: 1; grid-row: 1; display: flex; align-items: center; min-width: 0; min-height: 44px; cursor: pointer; }
 .produkt-skrot > label span { min-width: 0; overflow-wrap: anywhere; }
@@ -61,8 +63,6 @@ ul, ol { padding-left: 24px; }
 .produkt form { margin: 12px 0; padding: 14px; border: 1px solid #495257; border-radius: 12px; background: #101416; }
 .dodawanie { margin: 16px 0; }
 .dodawanie button { margin-top: 8px; }
-.blokada-dodawania { margin-top: 10px; padding: 10px 12px; border: 1px solid #836a32; border-radius: 10px; background: #302716; color: #fff4d7; }
-.blokada-dodawania p { margin: 0 0 4px; }
 .eyebrow { margin: 0 0 10px; color: #44d17a; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .intro { color: #a4adb0; }
 .overview { display: flex; align-items: center; gap: 20px; margin: 26px 0 32px; padding: 20px; border: 1px solid #343a3e; border-radius: 16px; background: #171a1c; }
@@ -82,6 +82,11 @@ ul, ol { padding-left: 24px; }
 .bottom-nav[data-zapis-trwa="true"] button[aria-disabled="true"]:not(:disabled) { opacity: 1; }
 .panel h2 { font-size: 21px; }
 .panel ul button { display: inline-block; }
+.kategoria-naglowek { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kategoria-naglowek h3 { min-width: 0; overflow-wrap: anywhere; }
+.edycja-kategorii { display: grid; gap: 10px; margin: 12px 0; padding: 14px; border: 1px solid #495257; border-radius: 12px; background: #101416; }
+.zaproszenie-email { margin-bottom: 24px; }
+.zaproszenie-email > label { margin-bottom: 12px; }
 .zaproszenie-kopiowanie > p { margin-bottom: 6px; }
 .link-do-kopiowania { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; text-align: left; background: #222629; border-color: #495257; font-weight: 400; }
 .link-do-kopiowania > span:first-child { display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #d9e0e1; }
