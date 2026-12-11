@@ -22,6 +22,10 @@ p { margin: 12px 0; }
 button, input, select, textarea { font: inherit; }
 button { min-height: 44px; max-width: 100%; padding: 9px 15px; margin: 4px 4px 4px 0; border: 1px solid #424a4e; border-radius: 10px; background: #222629; color: #f5f7f7; font-weight: 650; cursor: pointer; overflow-wrap: anywhere; }
 button:hover:not(:disabled):not([aria-disabled="true"]) { background: #30383b; }
+.app-header button.app-logo, .app-header button.app-badge,
+.app-header button.app-logo:hover:not(:disabled):not([aria-disabled="true"]),
+.app-header button.app-badge:hover:not(:disabled):not([aria-disabled="true"]),
+.app-header button.app-logo:active, .app-header button.app-badge:active { background: transparent; -webkit-tap-highlight-color: transparent; }
 button:disabled, button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 button.primary, button[type="submit"] { background: #f5f7f7; border-color: #f5f7f7; color: #0b0d0e; }
 button.primary:hover:not(:disabled), button[type="submit"]:hover:not(:disabled):not([aria-disabled="true"]) { background: #c7f2d6; }

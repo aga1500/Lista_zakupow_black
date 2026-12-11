@@ -60,6 +60,8 @@ Faza C całego MVP trwa. Poniżej zestawiono ostatnie zapisane wyniki; nie jest 
 
 ### Dziennik weryfikacji
 
+- 11.12.2026, F07, nagłówek na telefonie: usunięto tło po dotknięciu i najechaniu na skróty nagłówka; zachowano obrys fokusu klawiatury. Wersję telefonu zbudowano. Wygląd na iPhonie i obsługa klawiaturą wymagają sprawdzenia; pozostałe kryteria oraz N1–N5 pozostają oparte na wcześniejszych próbach.
+
 - 11.12.2026, F06, etykieta w podglądzie: napis „Historia list” zmieniono na „Zapisz listę”; przycisk nadal otwiera widok zapisywania i historii. Wersję telefonu zbudowano; wcześniejsze próby funkcjonalne i N1–N5 pozostają podstawą oceny.
 
 - 11.12.2026, F07, czas przytrzymania: na prośbę właścicielki skrócono czas uruchomienia przeciągania z jednej do pół sekundy. Wersja telefonu została zbudowana; wygoda oraz odróżnienie gestu od przewijania wymagają próby na urządzeniu. Pozostałe kryteria F07 oraz N1–N5 pozostają oparte na wcześniejszych próbach.
