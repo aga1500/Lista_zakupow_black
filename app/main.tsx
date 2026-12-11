@@ -19,9 +19,12 @@ function Aplikacja() {
   const [komunikat, ustawKomunikat] = useState('');
   const [trwa, ustawTrwa] = useState(false);
   const [zaproszenie, ustawZaproszenie] = useState(poczatkoweZaproszenie);
+  const [przyjetoZaproszenie, ustawPrzyjetoZaproszenie] = useState(false);
   const [zaproszonaLista, ustawZaproszonaListe] = useState<string | undefined>();
   const [potwierdzUsuniecie, ustawPotwierdzUsuniecie] = useState(false);
   const menuKonta = useRef<HTMLDetailsElement>(null);
+  const nawigacjaListy = useRef<((cel: 'produkty' | 'podglad') => boolean) | null>(null);
+  const [bladNawigacji, ustawBladNawigacji] = useState('');
   const zamknijKonto = useCallback(() => {
     if (menuKonta.current) menuKonta.current.open = false;
     ustawPotwierdzUsuniecie(false);
@@ -31,7 +34,7 @@ function Aplikacja() {
       const kod = new URLSearchParams(window.location.hash.slice(1)).get('zaproszenie');
       if (kod !== null) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
-        ustawZaproszenie(kod);
+        ustawZaproszenie(kod); ustawPrzyjetoZaproszenie(false);
       }
     }
     window.addEventListener('hashchange', odbierzLink);
@@ -40,6 +43,7 @@ function Aplikacja() {
   }, []);
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_zdarzenie, nowaSesja) => {
+      if (!nowaSesja) { ustawPrzyjetoZaproszenie(false); ustawZaproszonaListe(undefined); }
       ustawSesje(nowaSesja); ustawGotowe(true);
     });
     return () => subscription.unsubscribe();
@@ -70,7 +74,7 @@ function Aplikacja() {
     try {
       const { data, error } = await supabase.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zaproszenie });
       if (error || !data) throw error ?? new Error();
-      ustawZaproszenie(null); ustawZaproszonaListe(data); ustawKomunikat('Dołączono do listy.');
+      ustawZaproszenie(null); ustawZaproszonaListe(data); ustawPrzyjetoZaproszenie(true);
     } catch { ustawBlad('Nie udało się przyjąć zaproszenia. Może być już wykorzystane lub cofnięte.'); }
     finally { ustawTrwa(false); }
   }
@@ -86,10 +90,17 @@ function Aplikacja() {
     } catch { ustawBlad('Nie udało się potwierdzić usunięcia konta. Sprawdź stan konta przed ponowieniem.'); }
     finally { ustawTrwa(false); }
   }
+  function nawiguj(cel: 'produkty' | 'podglad') {
+    if (!sesja) { window.scrollTo({ top: 0 }); return; }
+    if (!nawigacjaListy.current?.(cel)) { ustawBladNawigacji('Zakończ edycję lub sprawdź zapis przed przejściem dalej.'); return; }
+    ustawBladNawigacji(''); zamknijKonto();
+  }
   return <main>
-    <header className="app-header"><h1>Moje <span>zakupy</span></h1><span className="app-badge">Twoja lista</span></header>
+    <header className="app-header"><h1><button className="app-logo" type="button" onClick={() => nawiguj('produkty')}>Moje <span>zakupy</span></button></h1><button className="app-badge" type="button" onClick={() => nawiguj('podglad')}>Twoja lista</button></header>
+    {bladNawigacji && <p role="status">{bladNawigacji}</p>}
     {!gotowe ? <p>Sprawdzanie sesji…</p> : sesja ? <>
       {zaproszenie && <section><p>Otrzymano zaproszenie do listy.</p><button type="button" disabled={trwa} onClick={() => void przyjmij()}>Przyjmij zaproszenie</button></section>}
+      {przyjetoZaproszenie && <p className="zaproszenie-przyjete" role="status"><span aria-hidden="true">✓ </span>Przyjęto zaproszenie</p>}
       <details ref={menuKonta} className="konto-menu"><summary>Konto</summary>
       <button type="button" disabled={trwa} onClick={() => void wykonaj('wylogowanie')}>Wyloguj się</button>
       <section>
@@ -100,7 +111,7 @@ function Aplikacja() {
         </div>}
       </section>
       </details>
-      <Lista key={`${sesja.user.id}-${zaproszonaLista ?? ''}`} klient={supabase} konto={sesja.user.id} zaproszonaLista={zaproszonaLista} onZmianaWidoku={zamknijKonto} />
+      <Lista key={`${sesja.user.id}-${zaproszonaLista ?? ''}`} klient={supabase} konto={sesja.user.id} zaproszonaLista={zaproszonaLista} onZmianaWidoku={zamknijKonto} nawigacjaRef={nawigacjaListy} />
     </> : <>
       <h2>Konto</h2>
       {zaproszenie && <p>Aby przyjąć zaproszenie, zaloguj się lub utwórz konto.</p>}

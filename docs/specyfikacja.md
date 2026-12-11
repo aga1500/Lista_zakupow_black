@@ -91,6 +91,8 @@ F00 fundament; F01 konto; F02 lista domyślna; F03 produkty i jednostki; F04 zak
 - DEC-31: po przyjęciu zaproszenia aplikacja otwiera podgląd udostępnionej listy z wybranymi produktami; uczestnik może wrócić do wyboru i dodawania produktów (decyzja właścicielki, 11.12.2026).
 - DEC-32: każda osoba ma osobne oznaczenia koszyka na wspólnej liście; zaproszony zaczyna z pustym koszykiem, a powrót do trwających zakupów zachowuje jego oznaczenia. Zakończenie zakupów czyści tylko koszyk osoby kończącej, a oznaczenia pozostałych pozostają bez zmian. Usunięcie produktu z wyboru czyści jego oznaczenia we wszystkich koszykach. Dotychczasowe wspólne oznaczenia zachowuje właścicielka listy. Decyzja uściśla DEC-14 i DEC-24 (decyzja właścicielki, 11.12.2026).
 - DEC-33: produkt można trwale usunąć ze wspólnej listy po potwierdzeniu. Kategorię można przemianować lub po potwierdzeniu usunąć wraz z jej produktami; potwierdzenie informuje o skutku (decyzja właścicielki, 11.12.2026).
+- DEC-34: w widoku kolejności można przeciągnąć wiersz kategorii lub produktu; na urządzeniu dotykowym wymaga to przytrzymania przez pół sekundy. Widok pokazuje przenoszony element i miejsce docelowe. Dostępna pozostaje alternatywa wyboru pozycji bez przeciągania (decyzja właścicielki, 11.12.2026).
+- DEC-35: w nagłówku „Moje zakupy” prowadzi do wyboru produktów, a „Twoja lista” do podglądu listy zakupów (decyzja właścicielki, 11.12.2026).
 - A1: sztuki dodatnie całkowite; kilogramy dopuszczają ułamki, np. 0,5. A2: kolejność wspólna. A3: historia jest niezmienną kopią przy edycji wczytanej listy. A4: błąd zapisu zachowuje wpisy i nie pokazuje sukcesu. A5: dostęp po zalogowaniu i zaproszeniu. A1–A5 zaakceptowane przez właściciela 15.11.2026.
 
 ## 12. Pytania otwarte i ryzyka

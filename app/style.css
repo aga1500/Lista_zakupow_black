@@ -12,6 +12,8 @@ main { width: min(100%, 600px); min-height: 100vh; margin: auto; padding: 28px 2
 .app-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 38px; }
 .app-header h1 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: .14em; }
 .app-header h1 span { color: #44d17a; }
+.app-logo { min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; }
+.app-logo:hover:not(:disabled) { background: transparent; }
 .app-badge { padding: 7px 11px; border: 1px solid #343a3e; border-radius: 99px; color: #bac3c6; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 h2 { margin: 0 0 18px; font-size: clamp(25px, 6vw, 34px); line-height: 1.16; letter-spacing: -.03em; }
 h3 { margin: 0 0 14px; font-size: 18px; }
@@ -82,6 +84,7 @@ ul, ol { padding-left: 24px; }
 .bottom-nav[data-zapis-trwa="true"] button[aria-disabled="true"]:not(:disabled) { opacity: 1; }
 .panel h2 { font-size: 21px; }
 .panel ul button { display: inline-block; }
+.zaproszenie-przyjete { color: #aab4b7; font-weight: 650; }
 .kategoria-naglowek { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .kategoria-naglowek h3 { min-width: 0; overflow-wrap: anywhere; }
 .edycja-kategorii { display: grid; gap: 10px; margin: 12px 0; padding: 14px; border: 1px solid #495257; border-radius: 12px; background: #101416; }
@@ -95,8 +98,28 @@ ul, ol { padding-left: 24px; }
 .brakujace h3 { color: #ffdb8a; }
 .kolejnosc > ol { padding: 0; list-style: none; }
 .kolejnosc > ol > li { margin: 16px 0; padding: 16px; border: 1px solid #343a3e; border-radius: 16px; background: #171a1c; }
-.kolejnosc ol ol { margin: 12px 0 0; padding-left: 20px; }
-.kolejnosc ol ol li { padding: 10px 0; border-top: 1px solid #343a3e; overflow-wrap: anywhere; }
+.kolejnosc ol ol { margin: 12px 0 0; padding: 0; list-style: none; }
+.kolejnosc ol ol li { padding: 6px 0; border-top: 1px solid #343a3e; overflow-wrap: anywhere; }
+.kolejnosc-wiersz { display: flex; position: relative; align-items: center; justify-content: space-between; gap: 12px; touch-action: auto; border-radius: 8px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.kolejnosc-wiersz > span, .kolejnosc-wiersz h3 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.kolejnosc-wiersz[data-podswietlony] { background: #294136; box-shadow: inset 0 0 0 1px #44d17a; }
+.kolejnosc-wiersz[data-przeciagany] { opacity: .4; }
+.kolejnosc-przenoszony { position: fixed; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 12px; border: 1px solid #44d17a; border-radius: 8px; background: #294136; box-shadow: 0 8px 24px #0009; pointer-events: none; overflow-wrap: anywhere; will-change: transform; }
+.kolejnosc-przenoszony > span { font-size: 16px; }
+.kolejnosc-wiersz[data-cel]::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; border-radius: 3px; background: #44d17a; pointer-events: none; }
+.kolejnosc-wiersz[data-cel="przed"]::after { top: -4px; }
+.kolejnosc-wiersz[data-cel="po"]::after { bottom: -4px; }
+.uchwyt-kolejnosci { flex: 0 0 44px; width: 44px; min-height: 44px; margin: 0; padding: 6px; color: #b5c3c0; font-size: 22px; line-height: 1; cursor: grab; touch-action: auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.uchwyt-kolejnosci:active { cursor: grabbing; }
+.kolejnosc-wiersz[data-podswietlony] .uchwyt-kolejnosci, .kolejnosc-wiersz[data-podswietlony] .uchwyt-kolejnosci:hover:not(:disabled) { background: transparent; border-color: transparent; color: #f5f7f7; font-size: 16px; }
+.kolejnosc-wiersz[data-podswietlony] > span, .kolejnosc-wiersz[data-podswietlony] > h3 { transform: translateX(10px); }
+@media (hover: hover) {
+  .kolejnosc-wiersz:hover { background: #294136; box-shadow: inset 0 0 0 1px #44d17a; }
+  .kolejnosc-wiersz:hover .uchwyt-kolejnosci, .kolejnosc-wiersz:hover .uchwyt-kolejnosci:hover:not(:disabled) { background: transparent; border-color: transparent; color: #f5f7f7; font-size: 16px; }
+  .kolejnosc-wiersz:hover > span, .kolejnosc-wiersz:hover > h3 { transform: translateX(10px); }
+}
+.kolejnosc-opcje { display: block; padding: 8px 0; font-size: .9rem; }
+.kolejnosc-opcje select { display: block; width: 100%; margin-top: 5px; }
 [role="alert"] { margin: 12px 0; padding: 12px; border: 1px solid #a95050; border-radius: 10px; background: #391e20; color: #ffdada; }
 [role="status"] { color: #b9f6d0; }
 li > label:has(input[type="checkbox"]) { display: inline-flex; align-items: center; min-height: 44px; }
