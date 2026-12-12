@@ -34,6 +34,27 @@ Właścicielka zaakceptowała zapisane decyzje Q1–Q5 i proponowany plan 22.11.
 
 ## Faza C — weryfikacja
 
+### Przegląd przed finalizacją — 12.12.2026
+
+Stan: aplikacja jest przygotowana do lokalnych testów, ale nie jest jeszcze gotowa do publikacji. Poniższe zestawienie zbiera istniejące wyniki; nie zastępuje nowej kontroli ani nie zamyka całej Fazy C. Starszy przegląd i dziennik poniżej zachowano jako historię.
+
+**Potwierdzone w opisanym zakresie:**
+
+- Właścicielka potwierdziła poprawne testy na komputerze i telefonach, w tym równoczesnej edycji produktu i synchronizacji w widoku zakupów. Szczegółowy przebieg tych dwóch prób nie został zapisany. Dotychczasowy mechanizm okresowego odczytu w `app/lista.tsx` obejmuje wybór produktów i podgląd listy, a nie widok `Zakupy`; wynik użytkowniczki nie potwierdza automatycznego odświeżania tego ostatniego widoku w każdym scenariuszu.
+- Właścicielka sprawdziła podstawową ścieżkę VoiceOver na iPhonie: produkt, ilość i jednostkę, stan zaznaczenia, podgląd, koszyk oraz działanie sprawdzania braków. Pozostałe widoki i komunikaty błędów nie były objęte tą próbą.
+- Na fikcyjnych danych wykonano lokalne próby dostępu, zaproszeń, błędów i historii; ostatnio zapisano 13/13 testów projektu oraz próbę utworzenia zaproszenia po utracie odpowiedzi. Wyniki i ograniczenia są w dzienniku i sekcjach kart. Potwierdzono działanie zmiany kolejności dotykiem na telefonie.
+
+**Otwarte przed publicznym uruchomieniem:**
+
+1. Konfiguracja w `src/konfiguracja.cjs` dopuszcza obecnie tylko `APP_ENV=test` i lokalny adres Supabase. Przygotować i niezależnie zweryfikować konfigurację docelową, hosting HTTPS oraz oddzielne usługi i dane; obecny lokalny serwer telefonu nie jest wdrożeniem produkcyjnym.
+2. Dokonać przeglądu bezpieczeństwa według `audyt-bezpieczeństwa/protokół-i-weryfikacja.md`: w szczególności efektywne RLS i uprawnienia, funkcje `SECURITY DEFINER`, anonimizację prób, konfigurację rejestracji, sekrety i ustawienia docelowego środowiska. Wcześniejsze lokalne testy dostępu są dowodami dla ich zakresu, nie zamykają automatycznie całej checklisty P2.
+3. Zweryfikować odtworzenie aktualnego schematu od pustej bazy: repozytorium zawiera 21 migracji, natomiast zapisany przegląd z 28.11 dotyczy 18. Sprawdzić również kopię zapasową i procedurę odtwarzania u wybranego dostawcy przed użyciem prawdziwych danych.
+4. Skonfigurować i sprawdzić docelowe SMTP, dostarczalność zaproszeń, logowanie Google i przekierowanie po przyjęciu zaproszenia. Właścicielka wybiera dostawców, sprawdza region, koszty, warunki i procedury usuwania danych oraz samodzielnie ustawia sekrety poza repozytorium.
+5. Uzupełnić dostępność poza sprawdzoną ścieżką VoiceOver, w szczególności zaproszenia, historię, kolejność i komunikaty błędów. Zweryfikować ręczne i automatyczne scenariusze awarii zgodnie z kartami; brak kompletnej oceny dostępności nie jest uznawany za wynik pozytywny.
+6. Po przygotowaniu usług wykonać kontrolę konfiguracji i pełną próbę na fikcyjnych kontach w oddzielonym środowisku docelowym, następnie podjąć osobną decyzję o publikacji.
+
+**Najbliższy krok:** zamknąć brakujące kontrole bezpieczeństwa P2 i sprawdzić aktualną ścieżkę migracji na odizolowanej pustej bazie; następnie przygotować konkretną instrukcję konfiguracji usług do przejrzenia przez właścicielkę.
+
 ### Aktualny przegląd — 29.11.2026
 
 Faza C całego MVP trwa. Poniżej zestawiono ostatnie zapisane wyniki; nie jest to nowy test ani deklaracja gotowości do publikacji. Dalsze wpisy są dziennikiem historycznym: sformułowania „pozostaje” i „jeszcze nie” w starszym wpisie opisują stan w dniu jego sporządzenia, a późniejszy wpis mógł zamknąć daną próbę. Szczegóły i ograniczenia znajdują się w chronologicznych zapisach poszczególnych kart poniżej.
