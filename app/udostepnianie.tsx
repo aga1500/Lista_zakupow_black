@@ -114,7 +114,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       <label>Twoja nazwa wyświetlana <input maxLength={80} value={nazwa} onChange={e => ustawNazwe(e.target.value)} /></label>{' '}
       <button disabled={trwa}>Zapisz nazwę</button>
     </form>
-    <h3>Uczestnicy</h3><ul>{uczestnicy.map(u => <li key={u.uzytkownik}>{u.nazwa}{u.wlasciciel ? ' (właściciel)' : ''}{' '}
+    <h3>Uczestnicy</h3>{wlasciciel && <p>Aby usunąć uczestnika ze wspólnej listy, wybierz „Odbierz dostęp”.</p>}<ul>{uczestnicy.map(u => <li key={u.uzytkownik}>{u.nazwa}{u.wlasciciel ? ' (właściciel)' : ''}{' '}
       {wlasciciel && !u.wlasciciel && <button type="button" disabled={trwa} onClick={() => void wykonaj('odbierz', u.uzytkownik)}>Odbierz dostęp</button>}
     </li>)}</ul>
     <form className="zaproszenie-email" onSubmit={wyslijEmail}>
@@ -137,7 +137,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       {stanKopii === 'skopiowano' && <p role="status">Link skopiowany. Możesz go wkleić i wysłać wybranej osobie.</p>}
       {stanKopii === 'blad' && <div role="alert"><p>Nie udało się skopiować automatycznie. Zaznacz i skopiuj link poniżej.</p><label>Link do ręcznego skopiowania <input readOnly value={link} onFocus={e => e.currentTarget.select()} /></label></div>}
     </div>}
-    {zaproszenia.length > 0 && <><h3>Aktywne zaproszenia</h3><p>Numery oznaczają obecną kolejność i mogą się zmienić po odświeżeniu listy.</p><ul>{zaproszenia.map((z, i) => <li key={z.id}>Zaproszenie {i + 1} ({new Date(z.utworzone).toLocaleString('pl-PL')}){' '}
+    {zaproszenia.length > 0 && <><h3>Aktywne zaproszenia</h3><p>Cofnięcie unieważnia niewykorzystany link. Nie usuwa osoby, która już dołączyła.</p><p>Numery oznaczają obecną kolejność i mogą się zmienić po odświeżeniu listy.</p><ul>{zaproszenia.map((z, i) => <li key={z.id}>Zaproszenie {i + 1} ({new Date(z.utworzone).toLocaleString('pl-PL')}){' '}
       <button type="button" disabled={trwa} aria-label={`Cofnij zaproszenie ${i + 1}`} onClick={() => void wykonaj('cofnij', z.id)}>Cofnij zaproszenie</button>
     </li>)}</ul></>}
     {bladWysylki && <><p>Poprzednia próba mogła się powieść. Sprawdź aktywne zaproszenia; nowa próba może ponownie wysłać wiadomość.</p>

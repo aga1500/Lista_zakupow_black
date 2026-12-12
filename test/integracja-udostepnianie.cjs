@@ -34,8 +34,12 @@ test('zaproszenia, edycja uczestnika i natychmiastowe odebranie dostępu', async
   const zaproszenie = ponowienia[0];
   assert.ok(!zaproszenie.error && zaproszenie.data.length === 64);
   assert.ok((await c.from('zaproszenia_list').select('*')).error);
+  assert.equal((await b.rpc('czy_przyjeto_zaproszenie', { kod_zaproszenia: zaproszenie.data })).data, false);
+  assert.ok((await anonim.rpc('czy_przyjeto_zaproszenie', { kod_zaproszenia: zaproszenie.data })).error);
   const przyjecie = await b.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zaproszenie.data });
   assert.ok(przyjecie.data === id, 'Nie udało się przyjąć zaproszenia.');
+  assert.equal((await b.rpc('czy_przyjeto_zaproszenie', { kod_zaproszenia: zaproszenie.data })).data, true);
+  assert.equal((await c.rpc('czy_przyjeto_zaproszenie', { kod_zaproszenia: zaproszenie.data })).data, false);
   assert.ok((await a.rpc('utworz_zaproszenie', { wybrana_lista: id, kod_wejscie: kodPonowienia })).error);
   assert.ok((await c.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zaproszenie.data })).error);
   assert.equal((await b.from('listy').select('id').eq('id', id)).data.length, 1);
@@ -62,6 +66,7 @@ test('zaproszenia, edycja uczestnika i natychmiastowe odebranie dostępu', async
   assert.ok((await d.rpc('przyjmij_zaproszenie', { kod_zaproszenia: doCofniecia.data })).error);
   const stare = await utworzZaproszenie(b, id);
   assert.equal((await a.rpc('odbierz_dostep', { wybrana_lista: id, uczestnik: konta[1] })).data, true);
+  assert.equal((await b.rpc('czy_przyjeto_zaproszenie', { kod_zaproszenia: zaproszenie.data })).data, false);
   assert.equal((await b.from('listy').select('id').eq('id', id)).data.length, 0);
   assert.equal((await b.from('produkty').select('id').eq('id', produkt.id)).data.length, 0);
   assert.equal((await b.from('listy_domyslne').select('lista_id')).data.length, 0);

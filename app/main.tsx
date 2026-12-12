@@ -23,7 +23,12 @@ function Aplikacja() {
   const [trwa, ustawTrwa] = useState(false);
   const [zaproszenie, ustawZaproszenie] = useState(poczatkoweZaproszenie);
   const [przyjetoZaproszenie, ustawPrzyjetoZaproszenie] = useState(false);
+  const [sprawdzanieZaproszenia, ustawSprawdzanieZaproszenia] = useState(false);
+  const [sprawdzonoZaproszenie, ustawSprawdzonoZaproszenie] = useState(false);
+  const [bladSprawdzaniaZaproszenia, ustawBladSprawdzaniaZaproszenia] = useState(false);
+  const [probaSprawdzeniaZaproszenia, ustawProbeSprawdzeniaZaproszenia] = useState(0);
   const [zaproszonaLista, ustawZaproszonaListe] = useState<string | undefined>();
+  const przyjmowanieTrwa = useRef(false);
   const [potwierdzUsuniecie, ustawPotwierdzUsuniecie] = useState(false);
   const menuKonta = useRef<HTMLDetailsElement>(null);
   const nawigacjaListy = useRef<((cel: 'produkty' | 'podglad') => boolean) | null>(null);
@@ -37,7 +42,7 @@ function Aplikacja() {
       const kod = new URLSearchParams(window.location.hash.slice(1)).get('zaproszenie');
       if (kod !== null) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
-        ustawZaproszenie(kod); ustawPrzyjetoZaproszenie(false);
+        ustawSprawdzonoZaproszenie(false); ustawZaproszenie(kod); ustawPrzyjetoZaproszenie(false);
       }
     }
     window.addEventListener('hashchange', odbierzLink);
@@ -46,12 +51,27 @@ function Aplikacja() {
   }, []);
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_zdarzenie, nowaSesja) => {
-      if (!nowaSesja) { ustawPrzyjetoZaproszenie(false); ustawZaproszonaListe(undefined); ustawPotwierdzonoKonto(false); }
+      if (!nowaSesja) { ustawPrzyjetoZaproszenie(false); ustawZaproszonaListe(undefined); ustawPotwierdzonoKonto(false); ustawSprawdzonoZaproszenie(false); }
       if (tokenPotwierdzenia && nowaSesja?.access_token === tokenPotwierdzenia && nowaSesja.user.email_confirmed_at) ustawPotwierdzonoKonto(true);
       ustawSesje(nowaSesja); ustawGotowe(true);
     });
     return () => subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    if (!sesja || !zaproszenie) { ustawSprawdzanieZaproszenia(false); return; }
+    let aktywne = true;
+    ustawSprawdzanieZaproszenia(true); ustawSprawdzonoZaproszenie(false); ustawBladSprawdzaniaZaproszenia(false);
+    void supabase.rpc('czy_przyjeto_zaproszenie', { kod_zaproszenia: zaproszenie }).then(({ data, error }) => {
+      if (!aktywne) return;
+      if (error) ustawBladSprawdzaniaZaproszenia(true);
+      else if (data === true) { ustawZaproszenie(null); ustawPrzyjetoZaproszenie(true); }
+      else ustawSprawdzonoZaproszenie(true);
+      ustawSprawdzanieZaproszenia(false);
+    }, () => {
+      if (aktywne) { ustawBladSprawdzaniaZaproszenia(true); ustawSprawdzanieZaproszenia(false); }
+    });
+    return () => { aktywne = false; };
+  }, [sesja?.user.id, zaproszenie, probaSprawdzeniaZaproszenia]);
   async function wykonaj(akcja: 'logowanie' | 'rejestracja' | 'google' | 'wylogowanie') {
     ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
     try {
@@ -75,13 +95,15 @@ function Aplikacja() {
     } finally { ustawHaslo(''); ustawTrwa(false); }
   }
   async function przyjmij() {
+    if (przyjmowanieTrwa.current || !zaproszenie) return;
+    przyjmowanieTrwa.current = true;
     ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
     try {
       const { data, error } = await supabase.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zaproszenie });
       if (error || !data) throw error ?? new Error();
       ustawZaproszenie(null); ustawZaproszonaListe(data); ustawPrzyjetoZaproszenie(true);
     } catch { ustawBlad('Nie udało się przyjąć zaproszenia. Może być już wykorzystane lub cofnięte.'); }
-    finally { ustawTrwa(false); }
+    finally { przyjmowanieTrwa.current = false; ustawTrwa(false); }
   }
   async function usunKonto() {
     ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
@@ -105,7 +127,7 @@ function Aplikacja() {
     {potwierdzonoKonto && <p role="status">Adres e-mail został potwierdzony. Możesz korzystać z aplikacji.</p>}
     {bladNawigacji && <p role="status">{bladNawigacji}</p>}
     {!gotowe ? <p>Sprawdzanie sesji…</p> : sesja ? <>
-      {zaproszenie && <section><p>Otrzymano zaproszenie do listy.</p><button type="button" disabled={trwa} onClick={() => void przyjmij()}>Przyjmij zaproszenie</button></section>}
+      {zaproszenie && <section><p>Otrzymano zaproszenie do listy.</p><button type="button" disabled={trwa || !sprawdzonoZaproszenie || sprawdzanieZaproszenia || bladSprawdzaniaZaproszenia} onClick={() => void przyjmij()}>Przyjmij zaproszenie</button>{bladSprawdzaniaZaproszenia && <div role="alert"><p>Nie udało się sprawdzić zaproszenia.</p><button type="button" onClick={() => ustawProbeSprawdzeniaZaproszenia(v => v + 1)}>Spróbuj ponownie</button></div>}</section>}
       {przyjetoZaproszenie && <p className="zaproszenie-przyjete" role="status"><span aria-hidden="true">✓ </span>Przyjęto zaproszenie</p>}
       <details ref={menuKonta} className="konto-menu"><summary>Konto</summary>
       <button type="button" disabled={trwa} onClick={() => void wykonaj('wylogowanie')}>Wyloguj się</button>
