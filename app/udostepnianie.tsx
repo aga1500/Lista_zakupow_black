@@ -22,6 +22,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
   const [blad, ustawBlad] = useState('');
   const [komunikat, ustawKomunikat] = useState('');
   const [trwa, ustawTrwa] = useState(false);
+  const operacjaTrwa = useRef(false);
   const [wersja, ustawWersje] = useState(0);
   useEffect(() => {
     let aktywne = true;
@@ -40,6 +41,8 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
   }, [klient, listaId, konto, wersja]);
 
   async function wykonaj(akcja: 'profil' | 'utworz' | 'cofnij' | 'odbierz', id?: string) {
+    if (trwa || operacjaTrwa.current || wysylkaTrwa.current) return;
+    operacjaTrwa.current = true;
     ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
     if (akcja === 'utworz') { ustawLink(''); ustawStanKopii('brak'); }
     try {
@@ -70,7 +73,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       ustawBlad(akcja === 'utworz' ? 'Nie udało się potwierdzić utworzenia zaproszenia. Spróbuj ponownie.' : akcja === 'cofnij' ? 'Nie udało się potwierdzić cofnięcia zaproszenia. Odśwież stronę, aby sprawdzić jego stan.' : 'Nie udało się wykonać operacji. Spróbuj ponownie.');
       if (akcja === 'cofnij') naglowekDostepu.current?.focus();
     }
-    finally { ustawTrwa(false); }
+    finally { operacjaTrwa.current = false; ustawTrwa(false); }
   }
   async function wyslijEmail(event: React.FormEvent) {
     event.preventDefault();
@@ -108,7 +111,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       <button type="submit" aria-disabled={trwa}>Wyślij zaproszenie</button>
       {import.meta.env.DEV && <p>Do testów użyj fikcyjnego adresu w domenie example.test.</p>}
     </form>
-    <button type="button" disabled={trwa} onClick={() => void wykonaj('utworz')}>Utwórz link zaproszenia</button>
+    <button type="button" aria-disabled={trwa} onClick={() => void wykonaj('utworz')}>Utwórz link zaproszenia</button>
     {link && <div className="zaproszenie-kopiowanie">
       <p>Link zaproszenia</p>
       <button type="button" className="link-do-kopiowania" aria-label="Skopiuj link zaproszenia" onClick={async () => {
