@@ -19,6 +19,8 @@ test('podgląd wymaga jawnego HTTPS Supabase, publicznego klucza i poprawnej śc
   assert.equal(konfiguracjaPodgladu(dane).baza, '/Lista_zakupow_black/');
   assert.equal(konfiguracjaPodgladu(dane).adresZaproszen, '');
   assert.equal(konfiguracjaPodgladu({ ...dane, PUBLIC_INVITE_API_URL: 'https://poczta.example.test/api/zaproszenie' }).adresZaproszen, 'https://poczta.example.test/api/zaproszenie');
+  assert.equal(konfiguracjaPodgladu({ ...dane, PUBLIC_INVITE_API_URL: 'https://przyklad.supabase.co/functions/v1/wyslij-zaproszenie' }).adresZaproszen, 'https://przyklad.supabase.co/functions/v1/wyslij-zaproszenie');
+  assert.throws(() => konfiguracjaPodgladu({ ...dane, PUBLIC_INVITE_API_URL: 'https://inne.supabase.co/functions/v1/wyslij-zaproszenie' }), /PUBLIC_INVITE_API_URL/);
   for (const adres of ['http://poczta.example.test/api/zaproszenie', 'https://u:p@poczta.example.test/api/zaproszenie', 'https://poczta.example.test/', 'https://poczta.example.test/api/zaproszenie?x=1']) assert.throws(() => konfiguracjaPodgladu({ ...dane, PUBLIC_INVITE_API_URL: adres }), /PUBLIC_INVITE_API_URL/);
   for (const url of ['http://przyklad.supabase.co', 'https://przyklad.supabase.co.evil.test', 'https://przyklad.supabase.co/sciezka', 'https://u:p@przyklad.supabase.co', 'https://localhost']) {
     assert.throws(() => konfiguracjaPodgladu({ ...dane, SUPABASE_URL: url }), /SUPABASE_URL/);

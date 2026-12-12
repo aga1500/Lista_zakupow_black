@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 declare const __INVITE_API_URL__: string;
+declare const __SUPABASE_PUBLIC_KEY__: string;
 
 type Uczestnik = { uzytkownik: string; nazwa: string; wlasciciel: boolean };
 type Zaproszenie = { id: string; autor: string; utworzone: string };
@@ -98,7 +99,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       let operacja = sessionStorage.getItem(kluczProby);
       if (!operacja) { operacja = crypto.randomUUID(); sessionStorage.setItem(kluczProby, operacja); }
       const wynik = await fetch(__INVITE_API_URL__, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session.access_token}` },
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session.access_token}`, ...(__INVITE_API_URL__.includes('/functions/v1/') ? { apikey: __SUPABASE_PUBLIC_KEY__ } : {}) },
         body: JSON.stringify({ listaId, email: email.trim(), operacja })
       });
       if (!wynik.ok) throw new Error();

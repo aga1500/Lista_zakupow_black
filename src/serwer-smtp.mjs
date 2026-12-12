@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
 import { obslugaZaproszen } from './api-zaproszen.mjs';
 
-function poprawnyEmail(email) {
+export function poprawnyEmail(email) {
   return email.length <= 254 && !email.includes('..') &&
     /^[a-z0-9][a-z0-9.!#$%&'*+\/=?^_`{|}~-]{0,63}@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(email) &&
     !email.slice(0, email.indexOf('@')).endsWith('.');

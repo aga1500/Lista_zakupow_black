@@ -53,7 +53,8 @@ function konfiguracjaPodgladu(srodowisko) {
   if (srodowisko.PUBLIC_INVITE_API_URL) {
     let adres;
     try { adres = new URL(srodowisko.PUBLIC_INVITE_API_URL); } catch { throw new Error('Nieprawidłowe ustawienie: PUBLIC_INVITE_API_URL'); }
-    if (adres.protocol !== 'https:' || adres.username || adres.password || adres.pathname !== '/api/zaproszenie' || adres.search || adres.hash) throw new Error('Nieprawidłowe ustawienie: PUBLIC_INVITE_API_URL');
+    const edge = adres.origin === url.origin && adres.pathname === '/functions/v1/wyslij-zaproszenie';
+    if (adres.protocol !== 'https:' || adres.username || adres.password || (!edge && adres.pathname !== '/api/zaproszenie') || adres.search || adres.hash) throw new Error('Nieprawidłowe ustawienie: PUBLIC_INVITE_API_URL');
     adresZaproszen = adres.href;
   }
   return { url: url.href, kluczPubliczny: klucz, baza, adresZaproszen };
