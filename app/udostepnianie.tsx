@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import React, { useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
+declare const __INVITE_API_URL__: string;
 
 type Uczestnik = { uzytkownik: string; nazwa: string; wlasciciel: boolean };
 type Zaproszenie = { id: string; autor: string; utworzone: string };
@@ -86,7 +87,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
   }
   async function wyslijEmail(event: React.FormEvent) {
     event.preventDefault();
-    if (trwa || wysylkaTrwa.current) return;
+    if (trwa || wysylkaTrwa.current || !__INVITE_API_URL__) return;
     wysylkaTrwa.current = true; ustawTrwa(true); ustawBlad(''); ustawKomunikat('');
     try {
       if (import.meta.env.DEV && !/^[a-z0-9][a-z0-9._+-]{0,63}@example\.test$/i.test(email.trim())) {
@@ -96,7 +97,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       if (error || !data.session) throw error ?? new Error();
       let operacja = sessionStorage.getItem(kluczProby);
       if (!operacja) { operacja = crypto.randomUUID(); sessionStorage.setItem(kluczProby, operacja); }
-      const wynik = await fetch('/api/zaproszenie', {
+      const wynik = await fetch(__INVITE_API_URL__, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session.access_token}` },
         body: JSON.stringify({ listaId, email: email.trim(), operacja })
       });
@@ -117,7 +118,8 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
     </li>)}</ul>
     <form className="zaproszenie-email" onSubmit={wyslijEmail}>
       <label>Adres e-mail <input type="email" autoComplete="off" value={email} onChange={e => ustawEmail(e.target.value)} required /></label>{' '}
-      <button type="submit" aria-disabled={trwa}>Wyślij zaproszenie</button>
+      <button type="submit" aria-disabled={trwa || !__INVITE_API_URL__}>Wyślij zaproszenie</button>
+      {!__INVITE_API_URL__ && <p>Zaproszenia e-mail są chwilowo niedostępne. Możesz utworzyć link zaproszenia.</p>}
       {import.meta.env.DEV && <p>Do testów użyj fikcyjnego adresu w domenie example.test.</p>}
     </form>
     <button ref={przyciskLinku} type="button" aria-disabled={trwa} onClick={() => void wykonaj('utworz')}>Utwórz link zaproszenia</button>

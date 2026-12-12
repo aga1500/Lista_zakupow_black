@@ -1,5 +1,5 @@
 // Wspólna autoryzacja i tworzenie zaproszenia dla serwera SMTP i lokalnego testu.
-export function obslugaZaproszen({ konfiguracja, origin, walidujEmail, wyslij, transport = fetch }) {
+export function obslugaZaproszen({ konfiguracja, origin, walidujEmail, wyslij, sciezkaAplikacji = '/', transport = fetch }) {
   return async (req, res) => {
     const odpowiedz = (status, dane) => {
       res.statusCode = status;
@@ -43,7 +43,7 @@ export function obslugaZaproszen({ konfiguracja, origin, walidujEmail, wyslij, t
       if (!tworzenie.ok) { odpowiedz(403, { blad: 'Operacja niedostępna.' }); return; }
       zaproszenie = await tworzenie.json();
       if (!/^[a-f0-9]{64}$/.test(zaproszenie.kod) || !/^[a-f0-9-]{36}$/.test(zaproszenie.id)) throw new Error();
-      const dodatkowe = await wyslij({ email: dane.email, link: `${adresAplikacji}/#zaproszenie=${zaproszenie.kod}` });
+      const dodatkowe = await wyslij({ email: dane.email, link: `${adresAplikacji}${sciezkaAplikacji}#zaproszenie=${zaproszenie.kod}` });
       odpowiedz(200, { wyslano: true, ...dodatkowe });
     } catch {
       if (zaproszenie?.id && naglowki) {

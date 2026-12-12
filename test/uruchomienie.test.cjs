@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn, spawnSync } = require('node:child_process');
 const path = require('node:path');
+const fs = require('node:fs');
 
 const vite = path.join(__dirname, '..', 'node_modules', 'vite', 'bin', 'vite.js');
 const root = path.join(__dirname, '..');
@@ -25,6 +26,14 @@ test('budowanie zatrzymuje się bez konfiguracji i przy adresie zdalnym', () => 
 test('budowanie działa z fikcyjną konfiguracją lokalną', () => {
   const wynik = buduj(testowe);
   assert.equal(wynik.status, 0, wynik.stderr);
+});
+
+test('fikcyjny podgląd GitHub Pages buduje zasoby pod ścieżką repozytorium', () => {
+  const env = { ...testowe, APP_ENV: 'preview', SUPABASE_URL: 'https://przyklad.supabase.co', PUBLIC_BASE_PATH: '/Lista_zakupow_black/' };
+  const wynik = buduj(env);
+  assert.equal(wynik.status, 0, wynik.stderr);
+  const html = fs.readFileSync(path.join(root, 'dist', 'index.html'), 'utf8');
+  assert.match(html, /\/Lista_zakupow_black\/assets\//);
 });
 
 test('serwer testowy udostępnia tylko publiczną konfigurację', async () => {

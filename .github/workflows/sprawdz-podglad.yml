@@ -1,0 +1,33 @@
+name: Sprawdź budowanie podglądu
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Zbuduj podgląd bez publikowania
+        run: npm run build
+        env:
+          APP_ENV: preview
+          SUPABASE_URL: ${{ vars.SUPABASE_PREVIEW_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PREVIEW_PUBLIC_KEY }}
+          PUBLIC_BASE_PATH: /${{ github.event.repository.name }}/
+          PUBLIC_INVITE_API_URL: ${{ vars.PREVIEW_INVITE_API_URL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: podglad-github-pages
+          path: dist/
+          if-no-files-found: error

@@ -21,6 +21,8 @@ export function konfiguracjaSMTP(env) {
     return url.origin;
   }
   const origin = https('F05_APP_ORIGIN'), url = https('F05_SUPABASE_URL');
+  const sciezkaAplikacji = env.F05_APP_PATH ?? '/';
+  if (!/^\/(?:[A-Za-z0-9._-]+\/)?$/.test(sciezkaAplikacji) || sciezkaAplikacji.includes('..')) throw new Error('Nieprawidłowe ustawienie: F05_APP_PATH');
   const klucz = env.F05_SUPABASE_PUBLIC_KEY;
   let publiczny = klucz.startsWith('sb_publishable_');
   if (!publiczny && klucz.split('.').length === 3) {
@@ -33,7 +35,7 @@ export function konfiguracjaSMTP(env) {
   if (!['tls', 'starttls'].includes(env.F05_SMTP_SECURITY)) throw new Error('Nieprawidłowe ustawienie: F05_SMTP_SECURITY');
   if (!/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(env.F05_SMTP_HOST)) throw new Error('Nieprawidłowe ustawienie: F05_SMTP_HOST');
   if (!poprawnyEmail(env.F05_SMTP_FROM)) throw new Error('Nieprawidłowe ustawienie: F05_SMTP_FROM');
-  return { origin, url, kluczPubliczny: klucz, portSerwera, smtp: {
+  return { origin, url, sciezkaAplikacji, kluczPubliczny: klucz, portSerwera, smtp: {
     host: env.F05_SMTP_HOST, port: portSMTP, secure: env.F05_SMTP_SECURITY === 'tls',
     requireTLS: env.F05_SMTP_SECURITY === 'starttls', tls: { rejectUnauthorized: true },
     auth: { user: env.F05_SMTP_USER, pass: env.F05_SMTP_PASSWORD },
@@ -44,7 +46,7 @@ export function konfiguracjaSMTP(env) {
 
 export function utworzSerwerSMTP(konfiguracja, { transport = fetch, smtp = nodemailer.createTransport(konfiguracja.smtp) } = {}) {
   const handler = obslugaZaproszen({
-    konfiguracja, transport, origin: () => konfiguracja.origin,
+    konfiguracja, transport, origin: () => konfiguracja.origin, sciezkaAplikacji: konfiguracja.sciezkaAplikacji,
     walidujEmail: poprawnyEmail,
     wyslij: async ({ email, link }) => {
       const wynik = await smtp.sendMail({ from: konfiguracja.nadawca, to: email, subject: 'Zaproszenie do listy zakupów', text: `Otrzymujesz zaproszenie do listy zakupów. Otwórz link: ${link}` });
@@ -54,6 +56,15 @@ export function utworzSerwerSMTP(konfiguracja, { transport = fetch, smtp = nodem
   });
   return http.createServer((req, res) => {
     if (req.url !== '/api/zaproszenie') { res.statusCode = 404; res.end(); return; }
+    res.setHeader('Vary', 'Origin');
+    if (req.headers.origin === konfiguracja.origin) res.setHeader('Access-Control-Allow-Origin', konfiguracja.origin);
+    if (req.method === 'OPTIONS') {
+      const naglowki = String(req.headers['access-control-request-headers'] ?? '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+      if (req.headers.origin !== konfiguracja.origin || req.headers['access-control-request-method'] !== 'POST' || naglowki.some(x => !['content-type', 'authorization'].includes(x))) { res.statusCode = 403; res.end(); return; }
+      res.setHeader('Access-Control-Allow-Methods', 'POST');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.statusCode = 204; res.end(); return;
+    }
     void handler(req, res);
   });
 }
