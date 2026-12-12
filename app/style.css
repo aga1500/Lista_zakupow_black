@@ -77,6 +77,9 @@ ul, ol { padding-left: 24px; }
 .overview h3 { margin: 2px 0; }.overview p { margin: 4px 0 0; color: #a4adb0; font-size: 13px; }
 .section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .ustawienia-listy, .konto-menu { margin: 12px 0; color: #a4adb0; }.ustawienia-listy summary, .konto-menu summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+.konto-imie { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.konto-imie input:not([type="checkbox"]):not([type="radio"]), .konto-imie button { width: min(100%, 12rem); margin: 0; }
+.konto-imie button { margin-bottom: 8px; }
 .listowe-ustawienia { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .listowe-ustawienia > details { flex: 1 1 auto; min-width: 0; }
 .listowe-ustawienia .wyczysc-skrot, .listowe-ustawienia .wyczysc-skrot:hover:not(:disabled):not([aria-disabled="true"]) { flex: 0 0 auto; margin: 12px 0; padding: 10px 0; border: 0; background: transparent; color: #a4adb0; font-weight: 400; -webkit-tap-highlight-color: transparent; }
