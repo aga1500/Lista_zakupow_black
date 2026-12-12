@@ -6,6 +6,8 @@ import './style.css';
 
 declare const __SUPABASE_URL__: string;
 declare const __SUPABASE_PUBLIC_KEY__: string;
+const parametryPowrotu = new URLSearchParams(window.location.hash.slice(1));
+const tokenPotwierdzenia = parametryPowrotu.get('type') === 'signup' ? parametryPowrotu.get('access_token') : null;
 const supabase = createClient(__SUPABASE_URL__, __SUPABASE_PUBLIC_KEY__);
 const poczatkoweZaproszenie = new URLSearchParams(window.location.hash.slice(1)).get('zaproszenie');
 if (poczatkoweZaproszenie !== null) window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -17,6 +19,7 @@ function Aplikacja() {
   const [haslo, ustawHaslo] = useState('');
   const [blad, ustawBlad] = useState('');
   const [komunikat, ustawKomunikat] = useState('');
+  const [potwierdzonoKonto, ustawPotwierdzonoKonto] = useState(false);
   const [trwa, ustawTrwa] = useState(false);
   const [zaproszenie, ustawZaproszenie] = useState(poczatkoweZaproszenie);
   const [przyjetoZaproszenie, ustawPrzyjetoZaproszenie] = useState(false);
@@ -43,7 +46,8 @@ function Aplikacja() {
   }, []);
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_zdarzenie, nowaSesja) => {
-      if (!nowaSesja) { ustawPrzyjetoZaproszenie(false); ustawZaproszonaListe(undefined); }
+      if (!nowaSesja) { ustawPrzyjetoZaproszenie(false); ustawZaproszonaListe(undefined); ustawPotwierdzonoKonto(false); }
+      if (tokenPotwierdzenia && nowaSesja?.access_token === tokenPotwierdzenia && nowaSesja.user.email_confirmed_at) ustawPotwierdzonoKonto(true);
       ustawSesje(nowaSesja); ustawGotowe(true);
     });
     return () => subscription.unsubscribe();
@@ -55,7 +59,8 @@ function Aplikacja() {
         const { error } = await supabase.auth.signInWithPassword({ email, password: haslo });
         if (error) throw error;
       } else if (akcja === 'rejestracja') {
-        const { data, error } = await supabase.auth.signUp({ email, password: haslo });
+        const adresPowrotu = new URL(import.meta.env.BASE_URL, window.location.origin).href;
+        const { data, error } = await supabase.auth.signUp({ email, password: haslo, options: { emailRedirectTo: adresPowrotu } });
         if (error) throw error;
         if (!data.session) ustawKomunikat('Jeśli rejestracja się powiodła, sprawdź wiadomość potwierdzającą.');
       } else if (akcja === 'google') {
@@ -97,6 +102,7 @@ function Aplikacja() {
   }
   return <main>
     <header className="app-header"><h1><button className="app-logo" type="button" onClick={() => nawiguj('produkty')}>Moje <span>zakupy</span></button></h1><button className="app-badge" type="button" onClick={() => nawiguj('podglad')}>Twoja lista</button></header>
+    {potwierdzonoKonto && <p role="status">Adres e-mail został potwierdzony. Możesz korzystać z aplikacji.</p>}
     {bladNawigacji && <p role="status">{bladNawigacji}</p>}
     {!gotowe ? <p>Sprawdzanie sesji…</p> : sesja ? <>
       {zaproszenie && <section><p>Otrzymano zaproszenie do listy.</p><button type="button" disabled={trwa} onClick={() => void przyjmij()}>Przyjmij zaproszenie</button></section>}

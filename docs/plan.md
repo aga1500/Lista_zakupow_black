@@ -345,3 +345,5 @@ Faza C całego MVP trwa. Poniżej zestawiono ostatnie zapisane wyniki; nie jest 
 ## Wnioski
 
 Wnioski prowadzimy w `.trail/learnings/` (Trail-code).
+
+- 12.12.2026, F01: rejestracja przekazuje pełną ścieżkę podglądu jako adres powrotu, a interfejs pokazuje potwierdzenie po otrzymaniu sesji odpowiadającej tokenowi powrotu i potwierdzonemu adresowi. Kontrole projektu i typów przeszły lokalnie; rzeczywiste przekierowanie, dostarczenie wiadomości i przyczynę zgłoszonego 404 trzeba sprawdzić w przeglądarce. N1–N5 pozostają oparte na wcześniejszych próbach; nie odczytywano danych użytkowników ani linków potwierdzających.
