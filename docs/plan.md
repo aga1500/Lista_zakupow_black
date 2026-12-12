@@ -261,6 +261,8 @@ Faza C całego MVP trwa. Poniżej zestawiono ostatnie zapisane wyniki; nie jest 
 
 ## F04 — częściowo zrealizowano
 
+- 12.12.2026: właścicielka sprawdziła VoiceOver w Chrome na iPhonie. Czytnik odczytał nazwę produktu, ilość i jednostkę, stan zaznaczenia wyboru oraz stan pola w koszyku przed i po zaznaczeniu. Odczytał bieżącą stronę „Moja lista”; właścicielka potwierdziła również działanie przycisku sprawdzania braków. Próba objęła tę ścieżkę, nie wszystkie widoki, komunikaty błędów ani czytelność całej kolejności nawigacji. Pozostałe kryteria F04 i N1–N5 pozostają oparte na wcześniejszych testach.
+
 - 12.12.2026: uporządkowano przyciski pod listą zakupów: trzy działania mają równą szerokość, a powrót do listy jest oddzielony odstępem i zielonym kolorem. Zachowano dotychczasowe warunki aktywności, kolejność i oznaczenie fokusu. Zbudowano lokalną wersję na telefon; rzeczywisty wygląd na iPhonie i obsługa klawiaturą wymagają sprawdzenia. Kryteria F04 i N1–N5 pozostają oparte na wcześniejszych próbach; zmiana dotyczy prezentacji.
 
 - 22.11.2026: właścicielka ustaliła w DEC-24, że usunięcie produktu z wyboru czyści jego oznaczenie w koszyku. Dodano ekran zakupów, utrwalanie oznaczeń z kontrolą wersji oraz podział na wyróżnione braki i produkty w koszyku według kategorii. Migracje zastosowano wyłącznie w lokalnej bazie testowej.
@@ -269,6 +271,8 @@ Faza C całego MVP trwa. Poniżej zestawiono ostatnie zapisane wyniki; nie jest 
 - Po wdrożeniu F05 uczestnicy mogą zapisywać stan koszyka przy aktualnym dostępie. F06 obejmuje transakcyjny zapis ostatniej listy i wyzerowanie oznaczeń; próbę wycofania awarii transakcji zapisano w `test/sql/`. F04 pozostaje częściowa: potrzebne są pełna ocena dostępności, testy z ludźmi i na rzeczywistych urządzeniach oraz zakończenie weryfikacji zależności i całego MVP.
 
 ## F05 — zrealizowano lokalnie
+
+- 12.12.2026: właścicielka potwierdziła poprawny wynik ręcznych testów równoczesnej edycji tego samego produktu oraz synchronizacji w widoku „Zakupy”. Szczegółowy przebieg i warunki prób nie zostały zapisane; potwierdzenie nie oznacza, że wszystkie możliwe konflikty lub scenariusze sieciowe zostały sprawdzone.
 
 - 12.12.2026: na fikcyjnej liście pośrednik przerwał odpowiedzi po zapisaniu zaproszenia. Przed poprawką po odświeżeniu aktywne zaproszenie było widoczne bez linku i bez wyjaśnienia. Dodano ostrzeżenie zachowywane w pamięci sesji karty bez kodu linku oraz odświeżenie aktywnych zaproszeń po błędzie; ostrzeżenie wyjaśnia możliwość cofnięcia niepotrzebnej pozycji. Po poprawce sprawdzono komunikat, widoczność nowego zaproszenia i jego zachowanie po przeładowaniu. Próba nie obejmuje czytnika ekranu, zamknięcia przeglądarki ani niedostępnego sessionStorage; w takim przypadku ostrzeżenie nie przetrwa zamknięcia widoku. N1–N3 pozostają oparte na wcześniejszych próbach, N4 na braku sukcesu bez potwierdzenia, N5 na fikcyjnych danych i osobnej bazie.
 
