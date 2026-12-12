@@ -14,8 +14,13 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
   const kodZaproszenia = useRef<string | null>(null);
   const wysylkaTrwa = useRef(false);
   const naglowekDostepu = useRef<HTMLHeadingElement>(null);
+  const przyciskLinku = useRef<HTMLButtonElement>(null);
   const [email, ustawEmail] = useState('');
   const kluczProby = `proba-zaproszenia:${konto}:${listaId}`;
+  const kluczProbyLinku = `proba-linku:${konto}:${listaId}`;
+  const [niepotwierdzonyLink, ustawNiepotwierdzonyLink] = useState(() => {
+    try { return Boolean(sessionStorage.getItem(kluczProbyLinku)); } catch { return false; }
+  });
   const [bladWysylki, ustawBladWysylki] = useState(() => {
     try { return Boolean(sessionStorage.getItem(kluczProby)); } catch { return false; }
   });
@@ -55,8 +60,11 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
         if (!kodZaproszenia.current) {
           kodZaproszenia.current = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
         }
+        try { sessionStorage.setItem(kluczProbyLinku, '1'); } catch { /* ostrzeżenie pozostaje dostępne do zamknięcia widoku */ }
         const { data, error } = await klient.rpc('utworz_zaproszenie', { wybrana_lista: listaId, kod_wejscie: kodZaproszenia.current });
         if (error || !data) throw error ?? new Error();
+        try { sessionStorage.removeItem(kluczProbyLinku); } catch { /* można ręcznie zamknąć ostrzeżenie */ }
+        ustawNiepotwierdzonyLink(false);
         ustawLink(`${window.location.origin}${window.location.pathname}#zaproszenie=${encodeURIComponent(data)}`);
         kodZaproszenia.current = null;
         ustawKomunikat('Zaproszenie utworzono. Przekaż link wybranej osobie.');
@@ -70,6 +78,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       }
       ustawWersje(v => v + 1);
     } catch {
+      if (akcja === 'utworz') { ustawNiepotwierdzonyLink(true); ustawWersje(v => v + 1); }
       ustawBlad(akcja === 'utworz' ? 'Nie udało się potwierdzić utworzenia zaproszenia. Spróbuj ponownie.' : akcja === 'cofnij' ? 'Nie udało się potwierdzić cofnięcia zaproszenia. Odśwież stronę, aby sprawdzić jego stan.' : 'Nie udało się wykonać operacji. Spróbuj ponownie.');
       if (akcja === 'cofnij') naglowekDostepu.current?.focus();
     }
@@ -111,7 +120,8 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
       <button type="submit" aria-disabled={trwa}>Wyślij zaproszenie</button>
       {import.meta.env.DEV && <p>Do testów użyj fikcyjnego adresu w domenie example.test.</p>}
     </form>
-    <button type="button" aria-disabled={trwa} onClick={() => void wykonaj('utworz')}>Utwórz link zaproszenia</button>
+    <button ref={przyciskLinku} type="button" aria-disabled={trwa} onClick={() => void wykonaj('utworz')}>Utwórz link zaproszenia</button>
+    {niepotwierdzonyLink && <div role="alert"><p>Poprzednie zaproszenie mogło zostać utworzone. Sprawdź aktywne zaproszenia. Po odświeżeniu nie można odzyskać jego linku; możesz cofnąć niepotrzebne zaproszenie i utworzyć nowe.</p><button type="button" disabled={trwa} onClick={() => { try { sessionStorage.removeItem(kluczProbyLinku); } catch { /* ostrzeżenie zniknie w bieżącym widoku */ } ustawNiepotwierdzonyLink(false); przyciskLinku.current?.focus({ preventScroll: true }); }}>Rozumiem</button></div>}
     {link && <div className="zaproszenie-kopiowanie">
       <p>Link zaproszenia</p>
       <button type="button" className="link-do-kopiowania" aria-label="Skopiuj link zaproszenia" onClick={async () => {
