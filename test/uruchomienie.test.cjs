@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { spawn, spawnSync } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
+const { stripVTControlCharacters } = require('node:util');
 
 const vite = path.join(__dirname, '..', 'node_modules', 'vite', 'bin', 'vite.js');
 const root = path.join(__dirname, '..');
@@ -38,7 +39,7 @@ test('fikcyjny podgląd GitHub Pages buduje zasoby pod ścieżką repozytorium',
 
 test('serwer testowy udostępnia tylko publiczną konfigurację', async () => {
   const proces = spawn(process.execPath, [vite, '--host', '127.0.0.1', '--port', '0', '--strictPort'], {
-    cwd: root, env: { ...testowe, VITE_PROBA_SEKRETU: 'fikcyjny-sekret' }, stdio: ['ignore', 'pipe', 'pipe']
+    cwd: root, env: { ...testowe, FORCE_COLOR: '1', VITE_PROBA_SEKRETU: 'fikcyjny-sekret' }, stdio: ['ignore', 'pipe', 'pipe']
   });
   try {
     const adres = await new Promise((resolve, reject) => {
@@ -46,7 +47,7 @@ test('serwer testowy udostępnia tylko publiczną konfigurację', async () => {
       let wynik = '';
       proces.stdout.on('data', (dane) => {
         wynik += dane;
-        const dopasowanie = wynik.match(/http:\/\/127\.0\.0\.1:\d+\//);
+        const dopasowanie = stripVTControlCharacters(wynik).match(/http:\/\/127\.0\.0\.1:\d+\//);
         if (dopasowanie) { clearTimeout(timer); resolve(dopasowanie[0]); }
       });
       proces.once('error', (blad) => { clearTimeout(timer); reject(blad); });
