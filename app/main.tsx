@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createClient, type Session } from '@supabase/supabase-js';
 import { Lista } from './lista';
 import { czySesjaOdzyskiwania } from './odzyskiwanie.mjs';
+import { adresPowrotuOAuth, pobierzZaproszenieOAuth, usunZaproszenieOAuth, zachowajZaproszenieOAuth } from './zaproszenie-oauth.mjs';
 import './style.css';
 
 declare const __SUPABASE_URL__: string;
@@ -11,8 +12,11 @@ const parametryPowrotu = new URLSearchParams(window.location.hash.slice(1));
 const tokenPotwierdzenia = parametryPowrotu.get('type') === 'signup' ? parametryPowrotu.get('access_token') : null;
 const tokenOdzyskiwania = parametryPowrotu.get('type') === 'recovery' ? parametryPowrotu.get('access_token') : null;
 const supabase = createClient(__SUPABASE_URL__, __SUPABASE_PUBLIC_KEY__);
-const poczatkoweZaproszenie = new URLSearchParams(window.location.hash.slice(1)).get('zaproszenie');
-if (poczatkoweZaproszenie !== null) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+function pamiecKarty(): Storage | null { try { return window.sessionStorage; } catch { return null; } }
+const zaproszenieZAdresu = new URLSearchParams(window.location.hash.slice(1)).get('zaproszenie');
+if (zaproszenieZAdresu !== null) usunZaproszenieOAuth(pamiecKarty());
+const poczatkoweZaproszenie = zaproszenieZAdresu ?? pobierzZaproszenieOAuth(pamiecKarty());
+if (zaproszenieZAdresu !== null) window.history.replaceState(null, '', window.location.pathname + window.location.search);
 
 function Aplikacja() {
   const [sesja, ustawSesje] = useState<Session | null>(null);
@@ -84,6 +88,7 @@ function Aplikacja() {
       const kod = new URLSearchParams(window.location.hash.slice(1)).get('zaproszenie');
       if (kod !== null) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        usunZaproszenieOAuth(pamiecKarty());
         ustawSprawdzonoZaproszenie(false); ustawZaproszenie(kod); ustawPrzyjetoZaproszenie(false);
       }
     }
@@ -139,7 +144,7 @@ function Aplikacja() {
     void supabase.rpc('czy_przyjeto_zaproszenie', { kod_zaproszenia: zaproszenie }).then(({ data, error }) => {
       if (!aktywne) return;
       if (error) ustawBladSprawdzaniaZaproszenia(true);
-      else if (data === true) { ustawZaproszenie(null); ustawPrzyjetoZaproszenie(true); }
+      else if (data === true) { usunZaproszenieOAuth(pamiecKarty()); ustawZaproszenie(null); ustawPrzyjetoZaproszenie(true); }
       else ustawSprawdzonoZaproszenie(true);
       ustawSprawdzanieZaproszenia(false);
     }, () => {
@@ -159,11 +164,16 @@ function Aplikacja() {
         if (error) throw error;
         if (!data.session) ustawKomunikat('Jeśli rejestracja się powiodła, sprawdź wiadomość potwierdzającą.');
       } else if (akcja === 'google') {
-        const { error } = await supabase.auth.signInWithOAuth({ provider: 'google' });
-        if (error) throw error;
+        if (zaproszenie && !zachowajZaproszenieOAuth(pamiecKarty(), zaproszenie)) {
+          ustawBlad('Nie można zachować zaproszenia na czas logowania. Zaloguj się adresem e-mail albo otwórz link ponownie po zalogowaniu.'); return;
+        }
+        const adresPowrotu = adresPowrotuOAuth(import.meta.env.BASE_URL, window.location.origin);
+        const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: adresPowrotu } });
+        if (error) { usunZaproszenieOAuth(pamiecKarty()); throw error; }
       } else {
         const { error } = await supabase.auth.signOut({ scope: 'local' });
         if (error) throw error;
+        usunZaproszenieOAuth(pamiecKarty());
       }
     } catch {
       ustawBlad(akcja === 'wylogowanie' ? 'Sesja lokalna została usunięta, ale nie udało się potwierdzić wylogowania w usłudze.' : 'Nie udało się wykonać operacji. Sprawdź dane lub spróbuj ponownie później.');
@@ -176,7 +186,7 @@ function Aplikacja() {
     try {
       const { data, error } = await supabase.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zaproszenie });
       if (error || !data) throw error ?? new Error();
-      ustawZaproszenie(null); ustawZaproszonaListe(data); ustawUtraconyDostep(false); ustawPrzyjetoZaproszenie(true);
+      usunZaproszenieOAuth(pamiecKarty()); ustawZaproszenie(null); ustawZaproszonaListe(data); ustawUtraconyDostep(false); ustawPrzyjetoZaproszenie(true);
     } catch { ustawBlad('Nie udało się przyjąć zaproszenia. Może być już wykorzystane lub cofnięte.'); }
     finally { przyjmowanieTrwa.current = false; ustawTrwa(false); }
   }
