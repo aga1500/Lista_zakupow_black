@@ -23,12 +23,16 @@ function Dodaj({ klient, tabela, rodzic, poZapisie }: { klient: SupabaseClient; 
   const [blad, ustawBlad] = useState('');
   const [trwa, ustawTrwa] = useState(false);
   const formularz = useRef<HTMLFormElement>(null);
-  const bladDodawania = useRef<HTMLSpanElement>(null);
+  const bladDodawania = useRef<HTMLDivElement>(null);
+  const dodawanieTrwa = useRef(false);
   useEffect(() => { if (blad && (document.activeElement === document.body || formularz.current?.contains(document.activeElement))) bladDodawania.current?.focus(); }, [blad]);
   const etykieta = tabela === 'kategorie' ? 'kategorię' : 'produkt';
   async function dodaj(event: React.FormEvent) {
-    event.preventDefault(); ustawBlad('');
+    event.preventDefault();
+    if (dodawanieTrwa.current) return;
+    ustawBlad('');
     if (!nazwa.trim()) { ustawBlad('Wpisz nazwę.'); return; }
+    dodawanieTrwa.current = true;
     ustawTrwa(true);
     try {
       const wynik = tabela === 'kategorie'
@@ -39,12 +43,12 @@ function Dodaj({ klient, tabela, rodzic, poZapisie }: { klient: SupabaseClient; 
       ustawNazwe(''); poZapisie(tabela, rodzic, wynik.data as Kategoria | Produkt);
       if (zachowajFokus) formularz.current?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
     } catch { ustawBlad('Nie udało się zapisać. Spróbuj ponownie.'); }
-    finally { ustawTrwa(false); }
+    finally { dodawanieTrwa.current = false; ustawTrwa(false); }
   }
   return <form ref={formularz} className="dodawanie" data-zapis-trwa={trwa || undefined} onSubmit={dodaj} noValidate>
     <label>{tabela === 'kategorie' ? 'Nowa kategoria' : 'Nowy produkt'} <input data-dodaj={`${tabela}-${rodzic}`} value={nazwa} maxLength={80} onChange={e => ustawNazwe(e.target.value)} /></label>{' '}
     <button type="submit" disabled={trwa}>Dodaj {etykieta}</button>
-    {blad && <span ref={bladDodawania} tabIndex={-1} role="alert"> {blad}</span>}
+    {blad && <div ref={bladDodawania} tabIndex={-1} role="alert">{blad}</div>}
   </form>;
 }
 
@@ -60,6 +64,8 @@ function Wiersz({ produkt, klient, poZapisie, poZmianie, poUsunieciu, onBlokada 
   const [zapisano, ustawZapisano] = useState(false);
   const [edycja, ustawEdycje] = useState(false);
   const [bladUsuwania, ustawBladUsuwania] = useState('');
+  const [potwierdzUsuniecie, ustawPotwierdzUsuniecie] = useState(false);
+  const potwierdzenieUsuniecia = useRef<HTMLDivElement>(null);
   const [wprowadzanieIlosci, ustawWprowadzanieIlosci] = useState(false);
   const przyciskEdycji = useRef<HTMLButtonElement>(null);
   const przyciskIlosci = useRef<HTMLButtonElement>(null);
@@ -82,6 +88,8 @@ function Wiersz({ produkt, klient, poZapisie, poZmianie, poUsunieciu, onBlokada 
   }, [produkt, wersja, edycja, wprowadzanieIlosci, trwa, blad, konflikt, bladUsuwania]);
   useEffect(() => { onBlokada(produkt.id, edycja || wprowadzanieIlosci || !!blad || konflikt !== null ? 'uwaga' : trwa ? 'zapis' : null); return () => onBlokada(produkt.id, null); }, [produkt.id, trwa, edycja, wprowadzanieIlosci, blad, konflikt, onBlokada]);
   useEffect(() => { if (edycja) poleNazwy.current?.focus(); }, [edycja]);
+  useEffect(() => { if (!edycja) ustawPotwierdzUsuniecie(false); }, [edycja]);
+  useEffect(() => { if (potwierdzUsuniecie) potwierdzenieUsuniecia.current?.focus(); }, [potwierdzUsuniecie]);
   useEffect(() => { if (wprowadzanieIlosci) { poleIlosci.current?.focus(); poleIlosci.current?.select(); } else if (fokusPoIlosci.current) { fokusPoIlosci.current = false; przyciskIlosci.current?.focus(); } }, [wprowadzanieIlosci]);
   useEffect(() => { if (!edycja && przywrocFokus.current) { przywrocFokus.current = false; przyciskEdycji.current?.focus(); } }, [edycja]);
   useEffect(() => {
@@ -153,7 +161,7 @@ function Wiersz({ produkt, klient, poZapisie, poZmianie, poUsunieciu, onBlokada 
     finally { ustawTrwa(false); }
   }
   async function usunProdukt() {
-    if (trwa || konflikt !== null || !window.confirm(`Usunąć produkt „${zapisane.current.nazwa}” ze wspólnej listy?`)) return;
+    if (trwa || konflikt !== null || !potwierdzUsuniecie) return;
     ustawTrwa(true); ustawBladUsuwania('');
     try {
       const wynik = await klient.from('produkty').delete().eq('id', produkt.id).eq('wersja', wersja).select('id');
@@ -181,9 +189,10 @@ function Wiersz({ produkt, klient, poZapisie, poZmianie, poUsunieciu, onBlokada 
     <label>Jednostka <select value={jednostka} onChange={e => { const nowa = e.target.value as 'szt.' | 'kg'; ustawIlosc(iloscPoZmianieJednostki(ilosc, nowa)); ustawJednostke(nowa); ustawZapisano(false); }}><option value="szt.">szt.</option><option value="kg">kg</option></select></label>{' '}
     <div className="edycja-produktu-akcje">
       <button disabled={trwa || konflikt !== null} type="submit">Zapisz produkt</button>
-      <button type="button" disabled={trwa || konflikt !== null} onClick={() => void usunProdukt()}>Usuń produkt</button>
-      <button type="button" disabled={trwa || konflikt !== null} onClick={() => { ustawNazwe(zapisane.current.nazwa); ustawIlosc(zapisane.current.ilosc); ustawJednostke(zapisane.current.jednostka); ustawBlad(''); przywrocFokus.current = true; ustawEdycje(false); }}>Anuluj</button>
+      <button type="button" disabled={trwa || konflikt !== null} onClick={() => ustawPotwierdzUsuniecie(true)}>Usuń produkt</button>
+      <button type="button" disabled={trwa || konflikt !== null} onClick={() => { ustawPotwierdzUsuniecie(false); ustawNazwe(zapisane.current.nazwa); ustawIlosc(zapisane.current.ilosc); ustawJednostke(zapisane.current.jednostka); ustawBlad(''); przywrocFokus.current = true; ustawEdycje(false); }}>Anuluj</button>
     </div>
+    {potwierdzUsuniecie && <div ref={potwierdzenieUsuniecia} tabIndex={-1} role="alert"><p>Usunąć produkt „{zapisane.current.nazwa}” ze wspólnej listy?</p><button type="button" disabled={trwa} onClick={() => void usunProdukt()}>Potwierdź usunięcie</button>{' '}<button type="button" disabled={trwa} onClick={() => { ustawPotwierdzUsuniecie(false); poleNazwy.current?.focus({ preventScroll: true }); }}>Anuluj usuwanie</button></div>}
     </form>}
     {bladUsuwania && <div role="alert">{bladUsuwania} <button type="button" onClick={poZapisie}>Odśwież listę</button></div>}
     {blad && <div ref={komunikatBledu} tabIndex={-1} role="alert">{blad} {!edycja && <><button type="button" disabled={trwa} onClick={() => void zapisz(wersja)}>Ponów zapis</button><button type="button" disabled={trwa} onClick={() => void odswiezProdukt()}>Odśwież stan produktu</button></>}</div>}
