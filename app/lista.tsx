@@ -230,7 +230,7 @@ function EdycjaKategorii({ kategoria, klient, zablokowane, poZmianie, poUsunieci
     {blad && <div role="alert"><p>{blad}</p><button type="button" disabled={trwa} onClick={odswiez}>Odśwież listę</button></div>}</>;
 }
 
-export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacjaRef }: { klient: SupabaseClient; konto: string; zaproszonaLista?: string; onZmianaWidoku: () => void; nawigacjaRef: React.MutableRefObject<((cel: 'produkty' | 'podglad') => boolean) | null> }) {
+export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, onUtrataDostepu, onNazwaZmieniona, nawigacjaRef }: { klient: SupabaseClient; konto: string; zaproszonaLista?: string; onZmianaWidoku: () => void; onUtrataDostepu: () => void; onNazwaZmieniona: (nazwa: string) => void; nawigacjaRef: React.MutableRefObject<((cel: 'produkty' | 'podglad') => boolean) | null> }) {
   const [stan, ustawStan] = useState<'laduje' | 'wybor' | 'lista' | 'blad'>('laduje');
   const [wariant, ustawWariant] = useState<'wlasna' | 'przyklad'>('wlasna');
   const [wpis, ustawWpis] = useState('');
@@ -296,7 +296,7 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacj
         if (domyslna.error || listy.error) throw domyslna.error ?? listy.error;
         const aktualna = wybranaLista || domyslna.data?.lista_id;
         if (aktywne) ustawDostepneListy(listy.data);
-        if (!aktualna || !listy.data.some(l => l.id === aktualna)) { if (aktywne) { ustawWybranaListe(''); ustawStan('wybor'); } return; }
+        if (!aktualna || !listy.data.some(l => l.id === aktualna)) { if (aktywne) { if (wybranaLista) onUtrataDostepu(); ustawWybranaListe(''); ustawStan('wybor'); } return; }
         const wynik = await klient.from('kategorie').select('id,nazwa,kolejnosc,wersja_kolejnosci,produkty(id,nazwa,kolejnosc,wybrany,jednostka,ilosc,wersja)').eq('lista_id', aktualna).order('kolejnosc');
         if (wynik.error) throw wynik.error;
         const dane = (wynik.data as Kategoria[]).map(k => ({ ...k, produkty: k.produkty.sort((a, b) => a.kolejnosc - b.kolejnosc) }));
@@ -305,7 +305,7 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacj
     }
     void wczytaj();
     return () => { aktywne = false; };
-  }, [klient, konto, wersja, wybranaLista]);
+  }, [klient, konto, wersja, wybranaLista, onUtrataDostepu]);
 
   useEffect(() => {
     if (stan !== 'lista' || !listaId || zakupy || kolejnosc || (widok !== 'produkty' && widok !== 'podglad')) return;
@@ -325,6 +325,7 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacj
         if (dostep.error) throw dostep.error;
         if (!aktywne) return;
         if (!dostep.data) {
+          onUtrataDostepu();
           ustawKategorie([]); ustawWybranaListe(''); ustawZakupy(false);
           ustawBlad('Dostęp do listy został odebrany lub lista została usunięta.');
           ustawWersje(v => v + 1); return;
@@ -343,7 +344,7 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacj
     const poPowrocie = () => { if (document.visibilityState === 'visible') void odswiezZmiany(); };
     document.addEventListener('visibilitychange', poPowrocie);
     return () => { aktywne = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', poPowrocie); };
-  }, [klient, stan, listaId, zakupy, kolejnosc, widok]);
+  }, [klient, stan, listaId, zakupy, kolejnosc, widok, onUtrataDostepu]);
 
   async function utworz(event: React.FormEvent) {
     event.preventDefault(); ustawBlad(''); ustawSprawdzStan(false);
@@ -412,7 +413,7 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacj
   if (kolejnosc) return <Kolejnosc klient={klient} listaId={listaId} wybrane={wybrane} przejdz={przejdz} onBlokada={ustawBlokadeKolejnosci} wroc={() => { ustawKolejnosc(false); ustawWersje(v => v + 1); }} />;
   return <><section className="ekran-listy" ref={obszarWidoku} onClickCapture={() => { zmianyLokalne.current++; }} onInputCapture={() => { zmianyLokalne.current++; }} tabIndex={-1} aria-label={zakupy ? 'Zakupy' : widok === 'produkty' ? 'Wybór produktów' : widok === 'podglad' ? 'Lista zakupów' : widok === 'historia' ? 'Historia' : 'Udostępnianie'}>
     {bladSynchronizacji && !zakupy && (widok === 'produkty' || widok === 'podglad') && <p role="status">Nie udało się odświeżyć listy. Zmiany innych osób mogą być chwilowo niewidoczne.</p>}
-    {zakupy ? <Zakupy klient={klient} listaId={listaId} onBlokada={ustawBlokadeZakupow} wroc={() => przejdz('podglad')} /> : widok === 'udostepnianie' ? <><Udostepnianie key={`dostep-${listaId}`} klient={klient} listaId={listaId} konto={konto} /><button className="secondary pelny" type="button" onClick={() => przejdz('podglad')}>Wróć do listy</button></> : widok === 'historia' ? <><Historia key={`historia-${listaId}`} klient={klient} listaId={listaId} otworzKopie={id => { fokusPoNawigacji.current = true; ustawWybranaListe(id); ustawWidok('produkty'); }} /><button className="secondary pelny" type="button" onClick={() => przejdz('produkty')}>Wróć do produktów</button></> : widok === 'podglad' ? <><p className="eyebrow">Wszystko w jednym miejscu</p><h2>Lista zakupów</h2><p className="intro">Sprawdź, co chcesz kupić.</p>{wybrane === 0 && <p>Nie wybrano żadnych produktów.</p>}{kategorie.filter(k => k.produkty.some(p => p.wybrany)).map(k => <section className="kategoria podglad" key={k.id}><h3>{k.nazwa}</h3><ul>{k.produkty.filter(p => p.wybrany).map(p => <li key={p.id}><span>{p.nazwa}</span><strong>{String(p.ilosc).replace('.', ',')} {p.jednostka}</strong></li>)}</ul></section>)}
+    {zakupy ? <Zakupy klient={klient} listaId={listaId} onBlokada={ustawBlokadeZakupow} wroc={() => przejdz('podglad')} /> : widok === 'udostepnianie' ? <><Udostepnianie key={`dostep-${listaId}`} klient={klient} listaId={listaId} konto={konto} onNazwaZmieniona={onNazwaZmieniona} /><button className="secondary pelny" type="button" onClick={() => przejdz('podglad')}>Wróć do listy</button></> : widok === 'historia' ? <><Historia key={`historia-${listaId}`} klient={klient} listaId={listaId} otworzKopie={id => { fokusPoNawigacji.current = true; ustawWybranaListe(id); ustawWidok('produkty'); }} /><button className="secondary pelny" type="button" onClick={() => przejdz('produkty')}>Wróć do produktów</button></> : widok === 'podglad' ? <><p className="eyebrow">Wszystko w jednym miejscu</p><h2>Lista zakupów</h2><p className="intro">Sprawdź, co chcesz kupić.</p>{wybrane === 0 && <p>Nie wybrano żadnych produktów.</p>}{kategorie.filter(k => k.produkty.some(p => p.wybrany)).map(k => <section className="kategoria podglad" key={k.id}><h3>{k.nazwa}</h3><ul>{k.produkty.filter(p => p.wybrany).map(p => <li key={p.id}><span>{p.nazwa}</span><strong>{String(p.ilosc).replace('.', ',')} {p.jednostka}</strong></li>)}</ul></section>)}
       <button className="primary pelny" disabled={!wybrane} type="button" onClick={() => przejdz('zakupy')}>Przechodzę do zakupów</button>
       <button className="secondary pelny" type="button" onClick={() => przejdz('produkty')}>Chcesz coś dodać?</button>
       <button className="secondary pelny" type="button" onClick={() => { fokusPoNawigacji.current = true; ustawWidok('udostepnianie'); window.scrollTo({ top: 0 }); }}>Udostępnij listę zakupów</button>

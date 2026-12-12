@@ -7,7 +7,7 @@ declare const __SUPABASE_PUBLIC_KEY__: string;
 type Uczestnik = { uzytkownik: string; nazwa: string; wlasciciel: boolean };
 type Zaproszenie = { id: string; autor: string; utworzone: string };
 
-export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClient; listaId: string; konto: string }) {
+export function Udostepnianie({ klient, listaId, konto, onNazwaZmieniona }: { klient: SupabaseClient; listaId: string; konto: string; onNazwaZmieniona: (nazwa: string) => void }) {
   const [nazwa, ustawNazwe] = useState('');
   const [uczestnicy, ustawUczestnikow] = useState<Uczestnik[]>([]);
   const [zaproszenia, ustawZaproszenia] = useState<Zaproszenie[]>([]);
@@ -57,6 +57,7 @@ export function Udostepnianie({ klient, listaId, konto }: { klient: SupabaseClie
         if (!nazwa.trim()) { ustawBlad('Wpisz nazwę wyświetlaną.'); return; }
         const { error } = await klient.from('profile_nazwy').upsert({ uzytkownik: konto, nazwa: nazwa.trim() });
         if (error) throw error;
+        onNazwaZmieniona(nazwa.trim());
         ustawKomunikat('Nazwa została zapisana.');
       } else if (akcja === 'utworz') {
         if (!kodZaproszenia.current) {

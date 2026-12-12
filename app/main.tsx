@@ -28,6 +28,12 @@ function Aplikacja() {
   const [bladSprawdzaniaZaproszenia, ustawBladSprawdzaniaZaproszenia] = useState(false);
   const [probaSprawdzeniaZaproszenia, ustawProbeSprawdzeniaZaproszenia] = useState(0);
   const [zaproszonaLista, ustawZaproszonaListe] = useState<string | undefined>();
+  const [utraconyDostep, ustawUtraconyDostep] = useState(false);
+  const [nazwaKonta, ustawNazweKonta] = useState('');
+  const [nazwaKontaWpis, ustawNazweKontaWpis] = useState('');
+  const [bladNazwyKonta, ustawBladNazwyKonta] = useState('');
+  const [zapisNazwyTrwa, ustawZapisNazwyTrwa] = useState(false);
+  const [zapisanoNazweKonta, ustawZapisanoNazweKonta] = useState(false);
   const przyjmowanieTrwa = useRef(false);
   const [potwierdzUsuniecie, ustawPotwierdzUsuniecie] = useState(false);
   const menuKonta = useRef<HTMLDetailsElement>(null);
@@ -37,6 +43,31 @@ function Aplikacja() {
     if (menuKonta.current) menuKonta.current.open = false;
     ustawPotwierdzUsuniecie(false);
   }, []);
+  const poUtracieDostepu = useCallback(() => { ustawPrzyjetoZaproszenie(false); ustawUtraconyDostep(true); }, []);
+  const poZmianieNazwy = useCallback((nazwa: string) => { ustawNazweKonta(nazwa); ustawNazweKontaWpis(nazwa); }, []);
+  useEffect(() => {
+    let aktywne = true;
+    if (!sesja?.user.id) { poZmianieNazwy(''); ustawBladNazwyKonta(''); ustawZapisanoNazweKonta(false); return; }
+    void supabase.from('profile_nazwy').select('nazwa').eq('uzytkownik', sesja.user.id).maybeSingle().then(({ data, error }) => {
+      if (!aktywne) return;
+      if (error) ustawBladNazwyKonta('Nie udało się wczytać nazwy konta.');
+      else { poZmianieNazwy(data?.nazwa ?? ''); ustawBladNazwyKonta(''); }
+    }, () => { if (aktywne) ustawBladNazwyKonta('Nie udało się wczytać nazwy konta.'); });
+    return () => { aktywne = false; };
+  }, [sesja?.user.id, poZmianieNazwy]);
+  async function zapiszNazweKonta(event: React.FormEvent) {
+    event.preventDefault();
+    if (!sesja || zapisNazwyTrwa) return;
+    const nazwa = nazwaKontaWpis.trim();
+    if (!nazwa) { ustawBladNazwyKonta('Wpisz nazwę wyświetlaną.'); return; }
+    ustawZapisNazwyTrwa(true); ustawBladNazwyKonta(''); ustawZapisanoNazweKonta(false);
+    try {
+      const { error } = await supabase.from('profile_nazwy').upsert({ uzytkownik: sesja.user.id, nazwa });
+      if (error) throw error;
+      poZmianieNazwy(nazwa); ustawZapisanoNazweKonta(true);
+    } catch { ustawBladNazwyKonta('Nie udało się potwierdzić zapisu nazwy. Spróbuj ponownie.'); }
+    finally { ustawZapisNazwyTrwa(false); }
+  }
   useEffect(() => {
     function odbierzLink() {
       const kod = new URLSearchParams(window.location.hash.slice(1)).get('zaproszenie');
@@ -51,7 +82,7 @@ function Aplikacja() {
   }, []);
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_zdarzenie, nowaSesja) => {
-      if (!nowaSesja) { ustawPrzyjetoZaproszenie(false); ustawZaproszonaListe(undefined); ustawPotwierdzonoKonto(false); ustawSprawdzonoZaproszenie(false); }
+      if (!nowaSesja) { ustawPrzyjetoZaproszenie(false); ustawZaproszonaListe(undefined); ustawUtraconyDostep(false); ustawPotwierdzonoKonto(false); ustawSprawdzonoZaproszenie(false); }
       if (tokenPotwierdzenia && nowaSesja?.access_token === tokenPotwierdzenia && nowaSesja.user.email_confirmed_at) ustawPotwierdzonoKonto(true);
       ustawSesje(nowaSesja); ustawGotowe(true);
     });
@@ -101,7 +132,7 @@ function Aplikacja() {
     try {
       const { data, error } = await supabase.rpc('przyjmij_zaproszenie', { kod_zaproszenia: zaproszenie });
       if (error || !data) throw error ?? new Error();
-      ustawZaproszenie(null); ustawZaproszonaListe(data); ustawPrzyjetoZaproszenie(true);
+      ustawZaproszenie(null); ustawZaproszonaListe(data); ustawUtraconyDostep(false); ustawPrzyjetoZaproszenie(true);
     } catch { ustawBlad('Nie udało się przyjąć zaproszenia. Może być już wykorzystane lub cofnięte.'); }
     finally { przyjmowanieTrwa.current = false; ustawTrwa(false); }
   }
@@ -129,7 +160,11 @@ function Aplikacja() {
     {!gotowe ? <p>Sprawdzanie sesji…</p> : sesja ? <>
       {zaproszenie && <section><p>Otrzymano zaproszenie do listy.</p><button type="button" disabled={trwa || !sprawdzonoZaproszenie || sprawdzanieZaproszenia || bladSprawdzaniaZaproszenia} onClick={() => void przyjmij()}>Przyjmij zaproszenie</button>{bladSprawdzaniaZaproszenia && <div role="alert"><p>Nie udało się sprawdzić zaproszenia.</p><button type="button" onClick={() => ustawProbeSprawdzeniaZaproszenia(v => v + 1)}>Spróbuj ponownie</button></div>}</section>}
       {przyjetoZaproszenie && <p className="zaproszenie-przyjete" role="status"><span aria-hidden="true">✓ </span>Przyjęto zaproszenie</p>}
+      {utraconyDostep && <p role="alert">Dostęp do listy został odebrany lub lista została usunięta.</p>}
       <details ref={menuKonta} className="konto-menu"><summary>Konto</summary>
+      <p>Twoje konto{nazwaKonta ? `: ${nazwaKonta}` : ''}</p>
+      <form onSubmit={zapiszNazweKonta}><label>Nazwa wyświetlana <input maxLength={80} value={nazwaKontaWpis} onChange={e => { ustawNazweKontaWpis(e.target.value); ustawZapisanoNazweKonta(false); }} /></label>{' '}<button type="submit" disabled={zapisNazwyTrwa}>Zapisz nazwę</button></form>
+      {bladNazwyKonta && <p role="alert">{bladNazwyKonta}</p>}{zapisanoNazweKonta && <p role="status">Nazwa została zapisana.</p>}
       <button type="button" disabled={trwa} onClick={() => void wykonaj('wylogowanie')}>Wyloguj się</button>
       <section>
         {!potwierdzUsuniecie ? <button className="usun-konto" type="button" disabled={trwa} onClick={() => ustawPotwierdzUsuniecie(true)}>Usuń konto</button> : <div role="alert">
@@ -139,7 +174,7 @@ function Aplikacja() {
         </div>}
       </section>
       </details>
-      <Lista key={`${sesja.user.id}-${zaproszonaLista ?? ''}`} klient={supabase} konto={sesja.user.id} zaproszonaLista={zaproszonaLista} onZmianaWidoku={zamknijKonto} nawigacjaRef={nawigacjaListy} />
+      <Lista key={`${sesja.user.id}-${zaproszonaLista ?? ''}`} klient={supabase} konto={sesja.user.id} zaproszonaLista={zaproszonaLista} onZmianaWidoku={zamknijKonto} onUtrataDostepu={poUtracieDostepu} onNazwaZmieniona={poZmianieNazwy} nawigacjaRef={nawigacjaListy} />
     </> : <>
       <h2>Konto</h2>
       {zaproszenie && <p>Aby przyjąć zaproszenie, zaloguj się lub utwórz konto.</p>}
