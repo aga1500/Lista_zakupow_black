@@ -164,10 +164,10 @@ export function Zakupy({ klient, listaId, wroc, onBlokada }: { klient: SupabaseC
         </section>
         <section aria-label="Produkty w koszyku"><h3>Produkty w koszyku</h3>{pokaz(grupy.wKoszyku)}</section>
       </> : pokaz(grupy.wszystkie)}
-      <p><button className="primary pelny" type="button" disabled={grupy.wszystkie.length === 0} onClick={() => { ustawSprawdzone(true); ustawLiczbeSprawdzen(liczba => liczba + 1); }}>Sprawdź, czego brakuje</button>{' '}
-      <button type="button" disabled={trwajace.length > 0 || konczenie} onClick={() => { ustawNiezapisane([]); ustawWersje(v => v + 1); }}>Odśwież listę</button></p>
+      <button className="primary pelny" type="button" disabled={grupy.wszystkie.length === 0} onClick={() => { ustawSprawdzone(true); ustawLiczbeSprawdzen(liczba => liczba + 1); }}>Sprawdź, czego brakuje</button>
+      <button className="secondary pelny" type="button" disabled={trwajace.length > 0 || konczenie} onClick={() => { ustawNiezapisane([]); ustawWersje(v => v + 1); }}>Odśwież listę</button>
       {niezapisane.length > 0 && <p role="alert">Najpierw zapisz lub odśwież niepotwierdzone oznaczenia koszyka.</p>}
-      <button type="button" disabled={konczenie || stanProby !== 'brak' || niezapisane.length > 0 || grupy.wszystkie.length === 0} onClick={() => {
+      <button className="secondary pelny" type="button" disabled={konczenie || stanProby !== 'brak' || niezapisane.length > 0 || grupy.wszystkie.length === 0} onClick={() => {
         if (grupy.brakujace.length) ustawPotwierdzenie(true); else void zakoncz(false);
       }}>Zakończ zakupy</button>
       {potwierdzenie && <div role="alert"><p>Nie wszystkie wybrane produkty są w koszyku. Czy zakończyć zakupy z brakami?</p>
@@ -177,6 +177,6 @@ export function Zakupy({ klient, listaId, wroc, onBlokada }: { klient: SupabaseC
       {bladKonczenia && <p role="alert">{bladKonczenia}</p>}
     </>}
     {zakonczone && <p role="status">Zakupy zakończone. Ostatnia lista została zapisana.</p>}
-    <button className="secondary pelny" type="button" disabled={trwajace.length > 0 || niezapisane.length > 0 || konczenie} onClick={wroc}>Wróć do listy</button>
+    <button className="powrot-do-listy pelny" type="button" disabled={trwajace.length > 0 || niezapisane.length > 0 || konczenie} onClick={wroc}>Wróć do listy</button>
   </section>;
 }
