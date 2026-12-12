@@ -9,6 +9,8 @@ Uczestnik tworzy własne kategorie i produkty, wybiera produkty, ustala ilość 
 
 Zgodnie z DEC-33 uczestnik może zmienić nazwę kategorii oraz po potwierdzeniu usunąć produkt albo kategorię wraz z jej produktami ze wspólnej listy.
 
+Zgodnie z DEC-36 uczestnik może po potwierdzeniu odznaczyć wszystkie produkty na wspólnej liście; usuwa to ich oznaczenia we wszystkich osobistych koszykach, ale nie usuwa produktów, kategorii ani historii.
+
 ## Kryteria akceptacji
 - F03-KA1 [test, ręcznie]: dodana kategoria i produkt pojawiają się na liście po ponownym otwarciu przez uprawnione konto.
 - F03-KA2 [test]: 2 szt. i 0,5 kg można zapisać; 0 szt. i 1,5 szt. nie są prawidłową dodatnią ilością wybranego produktu.

@@ -35,6 +35,7 @@ export function Kolejnosc({ klient, listaId, wybrane, przejdz, onBlokada, wroc }
   const widokPrzenoszony = useRef<HTMLDivElement>(null);
   const naglowek = useRef<HTMLHeadingElement | null>(null);
   const przywrocFokus = useRef(false);
+  useEffect(() => { naglowek.current?.focus({ preventScroll: true }); }, []);
   function zatrzymajPrzewijanie() { if (przewijanie.current !== null) clearInterval(przewijanie.current); przewijanie.current = null; }
   function zatrzymajPrzytrzymanie() { if (licznikPrzytrzymania.current !== null) clearTimeout(licznikPrzytrzymania.current); licznikPrzytrzymania.current = null; }
   useEffect(() => {
@@ -183,12 +184,12 @@ export function Kolejnosc({ klient, listaId, wybrane, przejdz, onBlokada, wroc }
     {blad && <p role="alert">{blad}</p>}{komunikat && <p role="status">{komunikat}</p>}
     {konflikt !== null && ruch && <div role="alert"><p>Kolejność zmieniła się od ostatniego odczytu. Czy chcesz nadpisać nowszą kolejność?</p>
       <button type="button" disabled={trwa} onClick={e => { przywrocFokus.current = e.detail === 0; void zapisz(ruch, konflikt); }}>Nadpisz kolejność</button>{' '}
-      <button type="button" disabled={trwa} onClick={() => { ustawRuch(null); ustawKonflikt(null); ustawOdswiezenie(v => v + 1); }}>Odrzuć i odśwież</button>
+      <button type="button" disabled={trwa} onClick={() => { naglowek.current?.focus({ preventScroll: true }); ustawRuch(null); ustawKonflikt(null); ustawOdswiezenie(v => v + 1); }}>Odrzuć i odśwież</button>
     </div>}
     {zmienionyZakres && <p role="alert">Lista elementów się zmieniła. Odśwież kolejność i wykonaj ruch ponownie.</p>}
     {ruch && konflikt === null && <p>
       {!zmienionyZakres && <button type="button" disabled={trwa} onClick={e => { przywrocFokus.current = e.detail === 0; void zapisz(ruch, ruch.wersja); }}>Ponów zapis</button>}{' '}
-      <button type="button" disabled={trwa} onClick={() => { ustawRuch(null); ustawZmienionyZakres(false); ustawOdswiezenie(v => v + 1); }}>Odrzuć i odśwież</button>
+      <button type="button" disabled={trwa} onClick={() => { naglowek.current?.focus({ preventScroll: true }); ustawRuch(null); ustawZmienionyZakres(false); ustawOdswiezenie(v => v + 1); }}>Odrzuć i odśwież</button>
     </p>}
     {!ruch && blad && <button type="button" onClick={() => ustawOdswiezenie(v => v + 1)}>Spróbuj ponownie</button>}
     <button type="button" disabled={trwa || ruch !== null} onClick={wroc}>Wróć do listy</button>

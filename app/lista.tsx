@@ -244,6 +244,13 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacj
   const [blokady, ustawBlokady] = useState<{ id: string; rodzaj: 'zapis' | 'uwaga' }[]>([]);
   const [blokadaZakupow, ustawBlokadeZakupow] = useState(false);
   const [blokadaKolejnosci, ustawBlokadeKolejnosci] = useState(false);
+  const [czyszczenieTrwa, ustawCzyszczenieTrwa] = useState(false);
+  const [komunikatCzyszczenia, ustawKomunikatCzyszczenia] = useState('');
+  const [bladCzyszczenia, ustawBladCzyszczenia] = useState('');
+  const [miejsceCzyszczenia, ustawMiejsceCzyszczenia] = useState<'gora' | 'dol'>('gora');
+  const [generacjaCzyszczenia, ustawGeneracjeCzyszczenia] = useState(0);
+  const czyszczenieWyslane = useRef(false);
+  const bladCzyszczeniaRef = useRef<HTMLParagraphElement>(null);
   const obszarWidoku = useRef<HTMLElement>(null);
   const fokusPoNawigacji = useRef(false);
   const [blad, ustawBlad] = useState('');
@@ -253,13 +260,14 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacj
     const pozostale = stare.filter(x => x.id !== id);
     return blokada ? [...pozostale, { id, rodzaj: blokada }] : pozostale;
   }), []);
-  const poZmianie = useCallback((produkt: Produkt) => ustawKategorie(stare => stare.map(k => ({ ...k, produkty: k.produkty.map(p => p.id === produkt.id ? produkt : p) }))), []);
+  const poZmianie = useCallback((produkt: Produkt) => { ustawKomunikatCzyszczenia(''); ustawBladCzyszczenia(''); ustawKategorie(stare => stare.map(k => ({ ...k, produkty: k.produkty.map(p => p.id === produkt.id ? produkt : p) }))); }, []);
   useEffect(() => {
     if (stan === 'lista' && !kolejnosc && fokusPoNawigacji.current && obszarWidoku.current) {
       fokusPoNawigacji.current = false;
       obszarWidoku.current.focus();
     }
   }, [stan, widok, zakupy, kolejnosc]);
+  useEffect(() => { if (stan === 'lista' && bladCzyszczenia) bladCzyszczeniaRef.current?.focus({ preventScroll: true }); }, [stan, bladCzyszczenia]);
   function poDodaniu(tabela: 'kategorie' | 'produkty', rodzic: string, dodany: Kategoria | Produkt) {
     if (tabela === 'kategorie') ustawKategorie(stare => [...stare, { ...dodany as Kategoria, produkty: [] }].sort((a, b) => a.kolejnosc - b.kolejnosc));
     else ustawKategorie(stare => stare.map(k => k.id === rodzic ? { ...k, wersja_kolejnosci: k.wersja_kolejnosci + 1, produkty: [...k.produkty, dodany as Produkt].sort((a, b) => a.kolejnosc - b.kolejnosc) } : k));
@@ -307,7 +315,7 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacj
     finally { ustawTrwa(false); }
   }
   function przejdz(cel: 'produkty' | 'podglad' | 'zakupy') {
-    if (blokady.length || (zakupy && blokadaZakupow) || (kolejnosc && blokadaKolejnosci)) return false;
+    if (czyszczenieTrwa || blokady.length || (zakupy && blokadaZakupow) || (kolejnosc && blokadaKolejnosci)) return false;
     if (stan !== 'lista') { if (stan === 'wybor') window.scrollTo({ top: 0 }); return stan === 'wybor'; }
     const powrotZZakupow = zakupy;
     fokusPoNawigacji.current = true;
@@ -333,6 +341,23 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacj
     <button type="submit" disabled={trwa}>Utwórz listę</button>
   </form></section>;
   const wybrane = kategorie.flatMap(k => k.produkty).filter(p => p.wybrany).length;
+  async function wyczyscListe(miejsce: 'gora' | 'dol') {
+    if (czyszczenieWyslane.current) return;
+    ustawMiejsceCzyszczenia(miejsce);
+    if (!wybrane) { ustawBladCzyszczenia(''); ustawKomunikatCzyszczenia('Nie ma zaznaczonych produktów.'); return; }
+    if (blokady.length) { ustawBladCzyszczenia('Zakończ edycję lub sprawdź zapis produktu przed wyczyszczeniem listy.'); return; }
+    if (!window.confirm('Odznaczyć wszystkie produkty na wspólnej liście? Ich oznaczenia w koszykach uczestników również zostaną usunięte.')) return;
+    const oczekiwane = kategorie.flatMap(k => k.produkty).filter(p => p.wybrany).map(p => ({ id: p.id, wersja: p.wersja }));
+    czyszczenieWyslane.current = true; ustawCzyszczenieTrwa(true); ustawKomunikatCzyszczenia(''); ustawBladCzyszczenia('');
+    try {
+      const wynik = await klient.rpc('wyczysc_wybor_listy', { wybrana_lista: listaId, oczekiwane });
+      if (wynik.error) throw wynik.error;
+      if (wynik.data !== true) { ustawBladCzyszczenia('Lista zmieniła się od ostatniego odczytu. Sprawdź aktualny wybór przed ponowieniem.'); ustawWersje(v => v + 1); return; }
+      ustawKategorie(stare => stare.map(k => ({ ...k, produkty: k.produkty.map(p => p.wybrany ? { ...p, wybrany: false, wersja: p.wersja + 1 } : p) })));
+      ustawGeneracjeCzyszczenia(v => v + 1); ustawKomunikatCzyszczenia('Lista została wyczyszczona.');
+    } catch { ustawBladCzyszczenia('Nie udało się potwierdzić czyszczenia. Sprawdź aktualny stan listy.'); ustawWersje(v => v + 1); }
+    finally { czyszczenieWyslane.current = false; ustawCzyszczenieTrwa(false); }
+  }
   const trwaZapisProduktu = blokady.some(b => b.rodzaj === 'zapis');
   const wymagaUwagi = blokady.some(b => b.rodzaj === 'uwaga');
   if (kolejnosc) return <Kolejnosc klient={klient} listaId={listaId} wybrane={wybrane} przejdz={przejdz} onBlokada={ustawBlokadeKolejnosci} wroc={() => { ustawKolejnosc(false); ustawWersje(v => v + 1); }} />;
@@ -344,9 +369,8 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacj
       <button className="tekstowy" type="button" onClick={() => { fokusPoNawigacji.current = true; ustawWidok('historia'); }}>Zapisz listę</button>
     </> : <><p className="eyebrow">Przygotuj się na zakupy</p><h2>Co chcesz kupić?</h2><p className="intro">Wybierz produkty, ustaw ilości i miej wszystko pod kontrolą.</p>
     <div className="overview"><div className="ring" aria-hidden="true">{wybrane}</div><div><small>Twoja lista</small><h3>Wybrane produkty</h3><p>{wybrane ? `Wybrane produkty: ${wybrane}` : 'Dodaj produkty, aby zacząć.'}</p></div></div>
-    <div className="section-heading"><h3>Wybierz produkty</h3><span>Kategorie</span></div>{kategorie.length === 0 && <p>Lista jest pusta.</p>}
-    {dostepneListy.length > 1 && <p><label>Otwarta lista <select value={listaId} onChange={e => ustawWybranaListe(e.target.value)}>{dostepneListy.map((l, i) => <option key={l.id} value={l.id}>{l.wlasciciel === konto ? `Moja lista ${i + 1}` : `Lista współdzielona ${i + 1}`}</option>)}</select></label><br />Numery oznaczają bieżącą kolejność i mogą się zmienić.</p>}
-    <details className="ustawienia-listy"><summary>Ustawienia listy</summary><button type="button" disabled={blokady.length > 0} onClick={async () => {
+    {dostepneListy.length > 1 && <p><label>Otwarta lista <select value={listaId} disabled={czyszczenieTrwa} onChange={e => ustawWybranaListe(e.target.value)}>{dostepneListy.map((l, i) => <option key={l.id} value={l.id}>{l.wlasciciel === konto ? `Moja lista ${i + 1}` : `Lista współdzielona ${i + 1}`}</option>)}</select></label><br />Numery oznaczają bieżącą kolejność i mogą się zmienić.</p>}
+    <div className="listowe-ustawienia"><details className="ustawienia-listy"><summary>Ustawienia listy</summary><button type="button" disabled={blokady.length > 0 || czyszczenieTrwa} onClick={async () => {
       ustawBlad('');
       try {
         const { error } = await klient.from('listy_domyslne').upsert({ uzytkownik: konto, lista_id: listaId });
@@ -355,13 +379,18 @@ export function Lista({ klient, konto, zaproszonaLista, onZmianaWidoku, nawigacj
       } catch { ustawBlad('Nie udało się ustawić listy domyślnej. Spróbuj ponownie.'); }
     }}>Ustaw jako domyślną</button>
     {blad && <p role="status">{blad}</p>}
-    <button type="button" disabled={blokady.length > 0} onClick={() => ustawKolejnosc(true)}>Zmień kolejność</button><button type="button" disabled={blokady.length > 0} onClick={() => ustawWidok('historia')}>Historia list</button></details>
-    {kategorie.map(k => <section className="kategoria" key={k.id}><EdycjaKategorii kategoria={k} klient={klient} zablokowane={blokady.length > 0} poZmianie={(id, nazwa) => ustawKategorie(stare => stare.map(kat => kat.id === id ? { ...kat, nazwa } : kat))} poUsunieciu={id => ustawKategorie(stare => stare.filter(kat => kat.id !== id))} odswiez={() => ustawWersje(v => v + 1)} /><ul>{k.produkty.map(p => <Wiersz key={p.id} produkt={p} klient={klient} poZapisie={() => ustawWersje(v => v + 1)} poZmianie={poZmianie} poUsunieciu={id => ustawKategorie(stare => stare.map(kat => kat.id === k.id ? { ...kat, wersja_kolejnosci: kat.wersja_kolejnosci + 1, produkty: kat.produkty.filter(produkt => produkt.id !== id) } : kat))} onBlokada={onBlokada} />)}</ul><Dodaj klient={klient} tabela="produkty" rodzic={k.id} poZapisie={poDodaniu} /></section>)}
-    <Dodaj klient={klient} tabela="kategorie" rodzic={listaId} poZapisie={poDodaniu} />
-    <button className="primary pelny" type="button" disabled={!wybrane || blokady.length > 0} onClick={() => przejdz('podglad')}>Pokaż listę zakupów</button></>}
+    <button type="button" disabled={blokady.length > 0 || czyszczenieTrwa} onClick={() => ustawKolejnosc(true)}>Zmień kolejność</button><button type="button" disabled={blokady.length > 0 || czyszczenieTrwa} onClick={() => ustawWidok('historia')}>Historia list</button></details>
+    <button className="wyczysc-skrot" type="button" aria-disabled={czyszczenieTrwa} onClick={() => void wyczyscListe('gora')}><span aria-hidden="true">▸</span> Wyczyść listę</button></div>
+    {miejsceCzyszczenia === 'gora' && <>{bladCzyszczenia && <p ref={bladCzyszczeniaRef} tabIndex={-1} role="alert">{bladCzyszczenia}</p>}{komunikatCzyszczenia && <p role="status">{komunikatCzyszczenia}</p>}</>}{czyszczenieTrwa && <p role="status">Czyszczenie listy…</p>}
+    <h3 className="tytul-produktow">Wybierz produkty</h3>{kategorie.length === 0 && <p>Lista jest pusta.</p>}
+    <div inert={czyszczenieTrwa}>{kategorie.map(k => <section className="kategoria" key={k.id}><EdycjaKategorii kategoria={k} klient={klient} zablokowane={blokady.length > 0} poZmianie={(id, nazwa) => ustawKategorie(stare => stare.map(kat => kat.id === id ? { ...kat, nazwa } : kat))} poUsunieciu={id => ustawKategorie(stare => stare.filter(kat => kat.id !== id))} odswiez={() => ustawWersje(v => v + 1)} /><ul>{k.produkty.map(p => <Wiersz key={`${p.id}-${generacjaCzyszczenia}`} produkt={p} klient={klient} poZapisie={() => ustawWersje(v => v + 1)} poZmianie={poZmianie} poUsunieciu={id => ustawKategorie(stare => stare.map(kat => kat.id === k.id ? { ...kat, wersja_kolejnosci: kat.wersja_kolejnosci + 1, produkty: kat.produkty.filter(produkt => produkt.id !== id) } : kat))} onBlokada={onBlokada} />)}</ul><Dodaj klient={klient} tabela="produkty" rodzic={k.id} poZapisie={poDodaniu} /></section>)}
+    <Dodaj klient={klient} tabela="kategorie" rodzic={listaId} poZapisie={poDodaniu} /></div>
+    <button className="primary pelny" type="button" disabled={!wybrane || blokady.length > 0 || czyszczenieTrwa} onClick={() => przejdz('podglad')}>Pokaż listę zakupów</button>
+    <button className="secondary pelny" type="button" aria-disabled={!wybrane || czyszczenieTrwa} onClick={() => void wyczyscListe('dol')}>Wyczyść listę</button>
+    {miejsceCzyszczenia === 'dol' && <>{bladCzyszczenia && <p ref={bladCzyszczeniaRef} tabIndex={-1} role="alert">{bladCzyszczenia}</p>}{komunikatCzyszczenia && <p role="status">{komunikatCzyszczenia}</p>}</>}</>}
   </section><nav className="bottom-nav" data-zapis-trwa={trwaZapisProduktu && !wymagaUwagi || undefined} aria-label="Nawigacja główna">
-    <button type="button" aria-current={!zakupy && widok === 'produkty' ? 'page' : undefined} disabled={wymagaUwagi || (zakupy && blokadaZakupow)} aria-disabled={trwaZapisProduktu || undefined} onClick={() => przejdz('produkty')}><span aria-hidden="true">▦</span>Produkty</button>
-    <button type="button" aria-current={!zakupy && widok === 'podglad' ? 'page' : undefined} disabled={wymagaUwagi || (zakupy && blokadaZakupow)} aria-disabled={trwaZapisProduktu || undefined} onClick={() => przejdz('podglad')}><span aria-hidden="true">☷</span>Moja lista</button>
-    <button type="button" aria-current={zakupy ? 'page' : undefined} disabled={!wybrane || wymagaUwagi || (zakupy && blokadaZakupow)} aria-disabled={trwaZapisProduktu || undefined} onClick={() => przejdz('zakupy')}><span aria-hidden="true">✓</span>Zakupy</button>
+    <button type="button" aria-current={!zakupy && widok === 'produkty' ? 'page' : undefined} disabled={czyszczenieTrwa || wymagaUwagi || (zakupy && blokadaZakupow)} aria-disabled={trwaZapisProduktu || undefined} onClick={() => przejdz('produkty')}><span aria-hidden="true">▦</span>Produkty</button>
+    <button type="button" aria-current={!zakupy && widok === 'podglad' ? 'page' : undefined} disabled={czyszczenieTrwa || wymagaUwagi || (zakupy && blokadaZakupow)} aria-disabled={trwaZapisProduktu || undefined} onClick={() => przejdz('podglad')}><span aria-hidden="true">☷</span>Moja lista</button>
+    <button type="button" aria-current={zakupy ? 'page' : undefined} disabled={czyszczenieTrwa || !wybrane || wymagaUwagi || (zakupy && blokadaZakupow)} aria-disabled={trwaZapisProduktu || undefined} onClick={() => przejdz('zakupy')}><span aria-hidden="true">✓</span>Zakupy</button>
   </nav></>;
 }
