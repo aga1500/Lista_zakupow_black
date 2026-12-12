@@ -72,6 +72,16 @@ Zakres: odrębny stos `moje_zakupy_osobiste`, API i baza dostępne tylko na loca
 
 Wszystkie cztery uruchomione pliki testów integracyjnych przeszły. Nie uruchomiono testu na produkcji, nie sprawdzano rzeczywistych sekretów ani historii Git. Wcześniejszy stan z 29.11 pozostaje zapisem historycznym.
 
-## 6. Wniosek z 29.11.2026
+## 6. Dodatkowa kontrola lokalna — 12.12.2026
+
+- **P1:** lokalny pośrednik sprawdził rodzaj nagłówka `apikey` w sześciu rzeczywistych żądaniach aplikacji na fikcyjnym koncie, w tym przy zapisie produktu: każde zawierało klucz publiczny. Wartości nie zapisywano. Próba nie obejmuje każdej ścieżki ani środowiska docelowego.
+- **P5, P7, P9 i P10:** w odizolowanej bazie anon nie ma żadnego z praw SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES i TRIGGER do 14 tabel aplikacji; w schemacie public nie ma sekwencji ani widoków. Wcześniejszy odczyt wykazał RLS i brak EXECUTE dla anon na funkcjach `SECURITY DEFINER`. Przejrzano definicje tych funkcji: udostępnione zalogowanym sprawdzają sesję, własność lub dostęp do listy, także poprzez funkcje pomocnicze; funkcje wewnętrzne nie mają bezpośredniego EXECUTE dla authenticated. Dziewięć dodatkowych testów integracyjnych konta, list, kolejności, usuwania, czyszczenia i zakupów przeszło. Nie jest to dowód poprawności wszystkich możliwych kombinacji uprawnień ani konfiguracji produkcji.
+- **P8:** lokalny skan maskujący 306 tekstowych wersji plików osiągalnych z gałęzi, zdalnych gałęzi i tagów nie wykazał dopasowań do sprawdzonych wzorców kluczy prywatnych, wybranych tokenów i JWT z rolą uprzywilejowaną. Pominięto pliki `.env` i binarne; skan nie wykrywa wszystkich formatów sekretów. Osobne objęcie wszystkich lokalnych referencji wykazało klucz prywatny lokalnego serwera testowego w wewnętrznej referencji roboczej Codex; nie wystąpił w przeskanowanej historii gałęzi, zdalnych gałęzi ani tagów. Wartości nie wypisywano. Przed ewentualnym udostępnianiem lokalnych referencji lub katalogu testowego należy uwzględnić to odkrycie; referencji nie usuwano.
+- **P11:** kod aplikacji nie zawiera znalezionych wywołań klienta Storage ani przesyłania plików; izolowany stos nie ma tabeli `storage.buckets`, więc nie pozwala ocenić konfiguracji zasobników. Środowisko docelowe pozostaje do sprawdzenia.
+- **P12:** nie wybrano ani nie sprawdzono docelowej usługi uwierzytelniania; lokalnie potwierdzenie adresu pozostaje wyłączone. Politykę docelową musi ustalić właścicielka i zweryfikować przed użyciem prawdziwych danych.
+
+Wyniki pozostają lokalne i częściowe. Nie badano konfiguracji produkcji ani cudzych danych; audyt przed wdrożeniem wymaga kontroli faktycznych usług i ich efektywnych uprawnień, a także ponownej oceny funkcji po zastosowaniu migracji w środowisku docelowym.
+
+## 7. Wniosek z 29.11.2026
 
 Nie ma podstaw do stwierdzenia rozbieżności: agent nie wykonywał próby przeglądarkowej, a sprawdzenie formularza z fikcyjnym kluczem nie weryfikuje jego twierdzenia o uprawnieniach `anon`. Przy kolejnych zmianach najpierw zachowam raport statyczny, a następnie wykonam osobno powtarzalne próby na działającym środowisku testowym, dwóch fikcyjnych kontach i w świeżym oknie incognito; dopiero po nich ocenię skuteczność zabezpieczeń.

@@ -36,6 +36,8 @@ Właścicielka zaakceptowała zapisane decyzje Q1–Q5 i proponowany plan 22.11.
 
 ### Przegląd przed finalizacją — 12.12.2026
 
+Kolejne uzupełnienie P2: sześć rzeczywistych żądań testowego klienta użyło klucza publicznego; brak praw anon do tabel i dziewięć dalszych testów integracyjnych potwierdzono na odrębnym stosie. Przejrzano definicje funkcji `SECURITY DEFINER` i ich dostępność rolom anon oraz authenticated. Maskowany skan gałęzi i tagów nie wykazał dopasowań do wybranych wzorców sekretów; lokalna wewnętrzna referencja robocza Codex zawierała klucz lokalnego serwera testowego. Szczegóły, ograniczenia i otwarte kontrole usług znajdują się w protokole P2; nie oznacza to ukończenia audytu produkcyjnego.
+
 Uzupełnienie P2: na oddzielnym stosie z fikcyjnymi danymi sprawdzono RLS 14 tabel, brak anonimowego odczytu list i logowania anonimowego oraz cztery testy integracyjne dostępu, produktów, historii i osobistych koszyków. Odczytano także uprawnienia funkcji `SECURITY DEFINER`; brak EXECUTE dla anon w schemacie public. Wyniki każdego z 12 punktów i ograniczenia zapisano w `audyt-bezpieczeństwa/protokół-i-weryfikacja.md`. Audyt nadal wymaga m.in. przeglądu wszystkich efektywnych uprawnień, funkcji, historii Git oraz konfiguracji usług docelowych.
 
 Stan: aplikacja jest przygotowana do lokalnych testów, ale nie jest jeszcze gotowa do publikacji. Poniższe zestawienie zbiera istniejące wyniki; nie zastępuje nowej kontroli ani nie zamyka całej Fazy C. Starszy przegląd i dziennik poniżej zachowano jako historię.
