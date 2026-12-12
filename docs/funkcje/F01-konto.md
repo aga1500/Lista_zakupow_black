@@ -7,6 +7,8 @@
 ## Cel i zachowanie
 Każda osoba ma własne konto i loguje się przed dostępem do list. Logowanie odbywa się przez e-mail i hasło albo Google (DEC-9), za pośrednictwem Supabase Auth zgodnie z planem. Usunięcie konta i postępowanie z listami właściciela określają DEC-17 i DEC-18; procedurę oraz warunki usługi trzeba sprawdzić przed użyciem prawdziwych danych.
 
+Zgodnie z DEC-38 osoba może poprosić o link do ustawienia nowego hasła; komunikat nie ujawnia istnienia konta, a nowe hasło jest zapisywane przez usługę uwierzytelniania po potwierdzeniu linku.
+
 ## Kryteria akceptacji
 - F01-KA1 [test, ręcznie]: po zalogowaniu konto A uzyskuje własną sesję; bez ważnej sesji lista jest niedostępna.
 - F01-KA2 [test]: konto C bez zaproszenia nie odczytuje ani nie zmienia listy A/B także bez interfejsu (N1).
