@@ -51,6 +51,27 @@ Wyrywkowe otwarte: 9 i 10 — przejrzeć efektywne uprawnienia i każdą dostęp
 
 Weryfikacja fundamentu: `npm test` 13/13 po ponowieniu poza ograniczeniem localhost; pierwsza próba miała trzy błędy EACCES. To obejmuje testy F00 i konfiguracji, nie pełne N1–N4. N1–N3 i N4 wymagają osobnych prób dostępu, historii i błędu zapisu; N5 częściowo sprawdzono na fikcyjnej konfiguracji, bez kontroli danych bazy i pełnej historii.
 
-## 5. Wniosek
+## 5. Uzupełnienie lokalne — 12.12.2026
+
+Zakres: odrębny stos `moje_zakupy_osobiste`, API i baza dostępne tylko na localhost, wyłącznie fikcyjne konta i dane. Odczyty metadanych bazy nie obejmowały zawartości list. Poniższe wyniki nie potwierdzają konfiguracji przyszłej produkcji ani nie zastępują pierwotnego protokołu.
+
+| Nr | Wynik i ograniczenie |
+| --- | --- |
+| 1 | Częściowo: konfiguracja klienta dopuszcza klucz publiczny, a test jednostkowy odrzuca przykładowy klucz uprzywilejowany. Rzeczywistego żądania w Network nadal nie sprawdzono. |
+| 2 | Metadane działającej bazy testowej wykazały RLS we wszystkich 14 tabelach schematu aplikacji. Nie sprawdzono w ten sposób innych środowisk ani tabel dodanych po tej próbie. |
+| 3 | Bez sesji bezpośredni odczyt list nie zwrócił danych. Próba nie obejmuje Network w nowym oknie incognito ani wszystkich tabel i operacji. |
+| 4 | Przeszły testy integracyjne produktów, współdzielenia, historii i osobistych koszyków na fikcyjnych kontach: obejmują m.in. odmowę obcemu i odebranemu uczestnikowi. Nie zastępują ręcznej próby Network na każdym zasobie. |
+| 5 | W konfiguracji lokalnej rejestracja jest włączona, a logowanie anonimowe wyłączone; próba logowania anonimowego na stosie testowym została odrzucona. Rejestrację fikcyjnych kont wykonano w testach. Ustawienia docelowe pozostają otwarte. |
+| 6 | Testy użyte w tej próbie tworzą fikcyjne konta i listy w odrębnym stosie. Nie odczytywano zawartości bazy użytkowniczki; właścicielka osobno ocenia dane środowisk, których będzie używać. |
+| 7 | Odczytano polityki lokalnej bazy i wykonano próby z punktu 4. Polityki aplikacji przypisano roli authenticated; pełna ocena wszystkich kombinacji polityk i funkcji pozostaje otwarta. |
+| 8 | Git nie wykazał śledzonych plików `.env` ani ich wariantów poza przykładami. Nie przeprowadzono skanu całej historii narzędziem maskującym; punkt pozostaje otwarty. |
+| 9 | Częściowo: odczytano efektywne prawa SELECT, INSERT, UPDATE i DELETE do 14 tabel oraz EXECUTE funkcji `SECURITY DEFINER` dla ról anon i authenticated. Anon nie ma prawa SELECT do żadnej z tabel; authenticated nie ma bezpośredniego UPDATE produktów, kategorii ani list. W schemacie public nie było widoków zwykłych ani materializowanych. Pozostaje przegląd pozostałych praw anon, sekwencji oraz zgodności wszystkich praw authenticated z wymaganiami. |
+| 10 | W lokalnych metadanych żadna funkcja `SECURITY DEFINER` schematu public nie miała uprawnienia EXECUTE dla anon; wszystkie miały pusty `search_path`. Uprawnienia authenticated różniły się między funkcjami publicznymi a wewnętrznymi. Nie jest to pełny przegląd treści i wszystkich ścieżek funkcji. |
+| 11 | Nie sprawdzono zasobników Storage; pozostaje otwarte przed wdrożeniem lub obsługą plików. |
+| 12 | Lokalne potwierdzanie adresu e-mail jest wyłączone w konfiguracji testowej. Docelową politykę potwierdzania i ważności linków należy ustalić i sprawdzić w docelowej usłudze. |
+
+Wszystkie cztery uruchomione pliki testów integracyjnych przeszły. Nie uruchomiono testu na produkcji, nie sprawdzano rzeczywistych sekretów ani historii Git. Wcześniejszy stan z 29.11 pozostaje zapisem historycznym.
+
+## 6. Wniosek z 29.11.2026
 
 Nie ma podstaw do stwierdzenia rozbieżności: agent nie wykonywał próby przeglądarkowej, a sprawdzenie formularza z fikcyjnym kluczem nie weryfikuje jego twierdzenia o uprawnieniach `anon`. Przy kolejnych zmianach najpierw zachowam raport statyczny, a następnie wykonam osobno powtarzalne próby na działającym środowisku testowym, dwóch fikcyjnych kontach i w świeżym oknie incognito; dopiero po nich ocenię skuteczność zabezpieczeń.

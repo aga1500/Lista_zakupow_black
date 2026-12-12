@@ -36,6 +36,8 @@ Właścicielka zaakceptowała zapisane decyzje Q1–Q5 i proponowany plan 22.11.
 
 ### Przegląd przed finalizacją — 12.12.2026
 
+Uzupełnienie P2: na oddzielnym stosie z fikcyjnymi danymi sprawdzono RLS 14 tabel, brak anonimowego odczytu list i logowania anonimowego oraz cztery testy integracyjne dostępu, produktów, historii i osobistych koszyków. Odczytano także uprawnienia funkcji `SECURITY DEFINER`; brak EXECUTE dla anon w schemacie public. Wyniki każdego z 12 punktów i ograniczenia zapisano w `audyt-bezpieczeństwa/protokół-i-weryfikacja.md`. Audyt nadal wymaga m.in. przeglądu wszystkich efektywnych uprawnień, funkcji, historii Git oraz konfiguracji usług docelowych.
+
 Stan: aplikacja jest przygotowana do lokalnych testów, ale nie jest jeszcze gotowa do publikacji. Poniższe zestawienie zbiera istniejące wyniki; nie zastępuje nowej kontroli ani nie zamyka całej Fazy C. Starszy przegląd i dziennik poniżej zachowano jako historię.
 
 **Potwierdzone w opisanym zakresie:**
