@@ -34,7 +34,41 @@ Właścicielka zaakceptowała zapisane decyzje Q1–Q5 i proponowany plan 22.11.
 
 ## Faza C — weryfikacja
 
+### Aktualny stan podglądu — 12.12.2026
+
+Ten przegląd uzupełnia starsze zapisy poniżej. Aplikacja jest opublikowana jako podgląd w GitHub Pages i połączona z osobnym projektem testowym Supabase; nie jest to potwierdzenie gotowości do szerszej publikacji. Agent nie sprawdzał danych ani konfiguracji zdalnego projektu.
+
+**Potwierdzenia właścicielki:**
+
+- Rejestracja i logowanie adresem e-mail działają w podglądzie, a potwierdzenie konta po poprawkach działa. Szczegóły pozostałych przypadków nie zostały zapisane.
+- Zaproszenie e-mail dotarło i drugie konto dołączyło do listy. Po wdrożeniu brakującej migracji właścicielka potwierdziła działanie sprawdzania zaproszenia. Odbieranie dostępu i zachowanie wszystkich widoków nie zostały udokumentowane jako pełna próba po tych zmianach.
+- Na różnych kontach imiona pozostają przypisane do właściwych osób. Ostatni test poprawki dodawania na telefonach nie wykazał błędów; dokładny przebieg nie został zapisany.
+- Ekran ustawień przedstawiony przez właścicielkę potwierdza brak automatycznych kopii projektu na planie Free. Przygotowano `docs/kopia-zapasowa-free.md`. W odłączonym kontenerze sprawdzono na fikcyjnej liście, że odtworzenie danych tabeli wymaga zgodnego identyfikatora właściciela; nie sprawdzono logowania ani kompletnej kopii. Eksport ze zdalnego projektu i pełne odtworzenie pozostają niesprawdzone.
+- W dwóch odłączonych kontenerach odtworzono migracje oraz fikcyjne dane konta, listy, uczestnika i produktu. Import danych list wymagał wyłączenia wyzwalaczy w sesji; po imporcie właściciel i uczestnik mieli odczyt, obcy identyfikator go nie miał. Nie jest to pełna weryfikacja integralności, logowania, CLI ani zdalnej usługi; szczegóły i ograniczenia są w instrukcji kopii.
+- 12.12.2026: raport Security Advisor z projektu podglądu wskazał uprawnienia do funkcji `rls_auto_enable`. Właścicielka sprawdziła, że ma typ wyzwalacza zdarzeń i jest przypięta do wyzwalacza. W odizolowanej bazie `test/sql/f00-wyzwalacz-rls.sql` sprawdził przykładowy wyzwalacz: po odebraniu EXECUTE rolom public, anon i authenticated nadal włączył RLS na nowej tabeli; transakcję wycofano. Nie sprawdzono definicji ani zmiany w projekcie podglądu. Pozostałe uprawnienia i zachowanie zdalnego wyzwalacza wymagają osobnej weryfikacji.
+- Przygotowano `docs/propozycja-uprawnienia-rls.sql` oraz sprawdzono ją w odizolowanej bazie skryptem `test/sql/f00-propozycja-uprawnienia-rls.sql`: uprawnienia obu ról zniknęły, a wyzwalacz włączył RLS na nowej tabeli. Po otrzymaniu pełnej definicji od właścicielki powtórzono test na odpowiadającej jej definicji i otrzymano ten sam wynik dla CREATE TABLE. Nie sprawdzono pozostałych rodzajów operacji ani zachowania w zdalnym projekcie.
+- Właścicielka wykonała zmianę EXECUTE w projekcie podglądu; zapytanie sprawdzające zwróciło false dla anon i authenticated. Działania zdalnego wyzwalacza po zmianie oraz zaktualizowanego raportu Security Advisor nie sprawdzono; wynik zapytania nie jest pełnym audytem.
+- Właścicielka potwierdziła po odświeżeniu spadek liczby ostrzeżeń Security Advisor z 23 do 21. Porównano 20 pozostałych funkcji aplikacji z migracjami i wcześniejszymi testami; szczegóły oraz luki opisuje `audyt-bezpieczeństwa/przeglad-funkcji-podgladu.md`. Ta analiza nie jest nowym testem ani potwierdzeniem definicji zdalnych.
+- W odizolowanej lokalnej bazie uzupełniono test odmów dla funkcji listy uczestników, zaproszeń i utworzenia zaproszenia do wysyłki oraz sprawdzono pomocniczą funkcję dostępu. Test transakcyjny wycofał fikcyjne dane. Właścicielka przekazała odciski definicji z projektu podglądu; wszystkie 20 zgadza się z lokalną bazą odtworzoną z migracji. Porównanie nie sprawdza właścicieli, uprawnień, polityk, konfiguracji Auth ani działania zdalnego API.
+- Odpowiadające próby dodano także do `test/integracja-udostepnianie.cjs`; tej rozszerzonej wersji przez HTTP nie uruchomiono. Bezpośredni test SQL jest opisany powyżej, a podstawowy zestaw `npm test` przeszedł 16/16.
+- Właścicielka uruchomiła odczytową kontrolę metadanych w podglądzie: 33 funkcje SECURITY DEFINER, 0 dostępnych roli anon, 14 tabel public, 0 tabel bez RLS i 0 tabel z wymienionymi prawami anon. Lokalny test tego samego zapytania dał 32 funkcje i odpowiednio 0, 14, 0, 0; dodatkowa zdalna funkcja może być wyzwalaczem `rls_auto_enable`, lecz nie porównano pełnych wykazów. Wynik nie ocenia treści polityk ani pełnych uprawnień authenticated.
+- Przygotowano `audyt-bezpieczeństwa/porownanie-polityk.sql` i obliczono lokalny wynik: 13 polityk, odcisk `92faa1f2a3f48f1ef9c0df075405e1f2`, 14 tabel, odcisk efektywnych uprawnień authenticated `dc71e08781b2707ba43db833fd83c3f4`. Właścicielka wykonała to zapytanie w projekcie podglądu; wszystkie cztery wartości zgadzają się z lokalną bazą. Odciski nie sprawdzają działania API, funkcji ani uprawnień innych ról.
+- Przygotowano `audyt-bezpieczeństwa/porownanie-uprawnien-funkcji.sql`; lokalny wynik to 33 funkcje i odcisk `ed194ce48e5c137d5db2124a5b0a7a4f`. Właścicielka wykonała zapytanie w projekcie podglądu i obie wartości są zgodne. Wykluczono `rls_auto_enable` jako sprawdzany oddzielnie wyzwalacz. Zapytanie porównuje uprawnienia EXECUTE tylko ról anon i authenticated, nie właścicieli ani ustawienia innych ról.
+- Przygotowano `audyt-bezpieczeństwa/porownanie-wlascicieli.sql`; lokalnie otrzymano 33 funkcje, odcisk właścicieli i konfiguracji `9d6934b7bb93e43fab45a4a434c1a1c4`, brak widoków i sekwencji w schemacie public. Właścicielka wykonała zapytanie w projekcie podglądu; wszystkie wartości zgadzają się z lokalną bazą. Wyzwalacz `rls_auto_enable` wyłączono z porównania. Odcisk nie porównuje całej konfiguracji usług ani działania API.
+- Ponowiono próbę z fikcyjną historią oraz oznaczeniem koszyka. Po odtworzeniu właściciel i uczestnik widzieli historię, tylko właściciel widział swoje oznaczenie, a obce konto nie widziało żadnego z nich. Nie sprawdzono logowania ani kompletnej integralności; kontenery zatrzymano.
+- Wcześniej potwierdzono podstawową ścieżkę VoiceOver, równoczesną edycję i synchronizację w widoku zakupów, w zakresie opisanym poniżej.
+
+**Do sprawdzenia przed szerszym udostępnieniem:**
+
+1. Właścicielka sprawdza faktyczne ustawienia Supabase: projekt i region, polityki dostępu, ustawienia rejestracji, potwierdzanie adresu, dozwolone adresy powrotu, funkcje i ewentualne zasobniki Storage. Bez przekazywania agentowi sekretów ani danych kont. Wcześniejsza kontrola P2 dotyczyła odizolowanego lokalnego stosu, nie dowodzi konfiguracji zdalnej.
+2. Sprawdzić dostępność kopii zapasowych i wykonalną procedurę odtwarzania oraz rozdzielenie podglądu od przyszłego środowiska produkcyjnego. Odtworzenie 21 migracji lokalnie nie jest testem kopii zdalnej ani późniejszych migracji.
+3. Właścicielka sprawdza warunki, limity, koszty, region oraz procedury danych usług bazy, hostingu i poczty. Jedno skuteczne dostarczenie zaproszenia nie dowodzi niezawodności ani wystarczających limitów. Logowanie Google i jego przekierowanie pozostają niepotwierdzone.
+4. Uzupełnić ocenę czytnikiem w pozostałych widokach i komunikatach oraz wybrane próby błędów; nie powtarzać już zgłoszonych udanych testów bez potrzeby. Potwierdzenie usunięcia produktu po ostatniej zmianie wymaga osobnego sprawdzenia, jeśli nie było częścią testu na telefonie.
+5. Zestawić aktualne migracje repozytorium i środowiska docelowego bez odczytu danych prywatnych, a po kontroli usług wykonać próbę uprawnień na odrębnych fikcyjnych kontach. Dopiero wtedy właścicielka podejmuje decyzję o szerszym udostępnieniu.
+
 ### Przegląd przed finalizacją — 12.12.2026
+
+Poniższy przegląd opisuje wcześniejszy etap; wyniki i pozostałe działania aktualizuje sekcja powyżej.
 
 Odtworzenie lokalne: na nowym, odizolowanym stosie zastosowano wszystkie 21 migracji zgodnych z plikami repozytorium. Przeszło 14 prób integracyjnych kont, list, produktów, dostępu, historii, koszyków, kolejności, czyszczenia i usuwania fikcyjnego konta. Próba nie obejmuje usług docelowych, dostarczalności SMTP ani odtwarzania kopii u dostawcy.
 
@@ -287,6 +321,7 @@ Faza C całego MVP trwa. Poniżej zestawiono ostatnie zapisane wyniki; nie jest 
 
 ## F03 — częściowo zrealizowano
 
+- 12.12.2026: właścicielka zgłosiła, że test ostatniej poprawki na telefonach nie wykazał błędów. Szczegółowy przebieg próby nie został zapisany; wynik nie stanowi osobnej weryfikacji czytnika ani sytuacji błędnych.
 - 12.12.2026: komunikat w formularzu dodawania jest osobnym blokiem, a formularz nie wysyła równoległych żądań. Potwierdzenie usunięcia przeniesiono z okna przeglądarki do edycji produktu z fokusem na komunikacie; potwierdzenie pozostaje wymagane. Przeszło 16 testów projektu i kontrola typów. Test szybkiego dodawania, potwierdzenia oraz klawiatury na iPhonie i z czytnikiem pozostaje otwarty. N1–N3 oparto na wcześniejszych próbach bazy, N4 na odpowiedzi zapisu i dotychczasowej obsłudze błędu, N5: fikcyjne dane, bez produkcji.
 - 22.11.2026: właścicielka rozstrzygnęła zmianę jednostki w DEC-23: zachować liczbę, jeśli jest poprawna w nowej jednostce; inaczej użytkownik podaje poprawną ilość przed zapisem.
 - Dodano kategorie i produkty, wybór produktu, ilość i jednostkę oraz kontrolę granic w formularzu i bazie. Migracja wprowadza wersję rekordu i warunkowy zapis: konflikt zachowuje formularz i wymaga decyzji o nadpisaniu. Bezpośrednia zmiana produktu jest zablokowana, aby nie ominąć kontroli wersji.

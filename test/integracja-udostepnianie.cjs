@@ -24,6 +24,13 @@ test('zaproszenia, edycja uczestnika i natychmiastowe odebranie dostępu', async
   const kategoria = await a.from('kategorie').select('id,produkty(id,wersja)').eq('lista_id', id).single();
   const produkt = kategoria.data.produkty[0];
   assert.equal((await c.from('listy').select('id').eq('id', id)).data.length, 0);
+  assert.equal((await a.rpc('ma_dostep_lista', { wybrana_lista: id })).data, true);
+  assert.equal((await b.rpc('ma_dostep_lista', { wybrana_lista: id })).data, false);
+  assert.ok((await anonim.rpc('ma_dostep_lista', { wybrana_lista: id })).error);
+  for (const nazwa of ['lista_uczestnikow', 'lista_zaproszen', 'utworz_zaproszenie_do_wyslania']) {
+    assert.ok((await c.rpc(nazwa, { wybrana_lista: id })).error, `${nazwa}: obce konto nie może wykonać operacji.`);
+    assert.ok((await anonim.rpc(nazwa, { wybrana_lista: id })).error, `${nazwa}: niezalogowana osoba nie może wykonać operacji.`);
+  }
   assert.ok((await utworzZaproszenie(c, id)).error);
   assert.ok((await anonim.rpc('przyjmij_zaproszenie', { kod_zaproszenia: 'x'.repeat(64) })).error);
   const kodPonowienia = randomBytes(32).toString('hex');
@@ -66,6 +73,10 @@ test('zaproszenia, edycja uczestnika i natychmiastowe odebranie dostępu', async
   assert.ok((await d.rpc('przyjmij_zaproszenie', { kod_zaproszenia: doCofniecia.data })).error);
   const stare = await utworzZaproszenie(b, id);
   assert.equal((await a.rpc('odbierz_dostep', { wybrana_lista: id, uczestnik: konta[1] })).data, true);
+  assert.equal((await b.rpc('ma_dostep_lista', { wybrana_lista: id })).data, false);
+  for (const nazwa of ['lista_uczestnikow', 'lista_zaproszen', 'utworz_zaproszenie_do_wyslania']) {
+    assert.ok((await b.rpc(nazwa, { wybrana_lista: id })).error, `${nazwa}: odebrane konto nie może wykonać operacji.`);
+  }
   assert.equal((await b.rpc('czy_przyjeto_zaproszenie', { kod_zaproszenia: zaproszenie.data })).data, false);
   assert.equal((await b.from('listy').select('id').eq('id', id)).data.length, 0);
   assert.equal((await b.from('produkty').select('id').eq('id', produkt.id)).data.length, 0);
