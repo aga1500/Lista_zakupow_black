@@ -310,6 +310,8 @@ Faza C całego MVP trwa. Poniżej zestawiono ostatnie zapisane wyniki; nie jest 
 
 ## F01 — częściowo zrealizowano
 
+- 13.12.2026: po opublikowaniu wyboru konta Google właścicielka zgłosiła test bez błędów. Szczegółowego przebiegu nie przekazano; nie jest to osobny wynik testu zaproszenia po przekierowaniu ani dostępności.
+- 13.12.2026: właścicielka potwierdziła poprawny wynik testu przyjęcia zaproszenia po zalogowaniu przez Google. Szczegółowego przebiegu próby ani testu czytnika ekranu nie przekazano.
 - 12.12.2026: podczas próby Google właścicielka zgłosiła szybki powrót do aplikacji po wybraniu logowania. Doprecyzowała, że „Wyloguj się” pokazuje ekran logowania, a „Usuń konto” wyświetla przycisk potwierdzenia. Szybkie uwierzytelnienie może wynikać z istniejącej sesji Google; osobnego sprawdzenia wymaga oczekiwany wybór konta i tożsamość po ponownym logowaniu. Wynik nie dowodzi błędu usuwania konta ani nie potwierdza pełnej próby Google.
 - Właścicielka wybrała wyświetlanie wyboru konta Google przy każdym logowaniu (DEC-39). Aplikacja przekazuje odpowiednią prośbę do dostawcy; przeszło 19 testów projektu i kontrola typów. Test rzeczywistego ekranu Google po publikacji pozostaje otwarty. Wyniki N1–N5 poza zmianą pozostają oparte na wcześniejszych próbach.
 - 12.12.2026: właścicielka zgłosiła pomyślny test odzyskiwania hasła; szczegółowego przebiegu nie przekazano. Nie potwierdza to osobnego sprawdzenia awarii ani czytnika ekranu.
