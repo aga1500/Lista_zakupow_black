@@ -22,13 +22,15 @@ Workflow `Publikuj podgląd` uruchamia się ręcznie w GitHub Actions po ustawie
 
 ## Co sprawdzono, a czego nie
 
+- 13.12.2026 właścicielka zgłosiła poprawny wynik testu wyboru konta Google po publikacji oraz przyjęcia zaproszenia po zalogowaniu przez Google. Szczegółowego przebiegu tych prób ani testu czytnika ekranu nie przekazano.
+- Według planu właścicielka zgłosiła również pomyślny test odzyskiwania hasła; szczegółowy przebieg, osobne sprawdzenie awarii i dostępności nie zostały udokumentowane. Po zmianie wyboru konta Google zapisano wynik 19 testów projektu i kontroli typów.
 - Według `docs/plan.md`, stan na 12.12.2026: właścicielka potwierdziła w podglądzie rejestrację, logowanie i potwierdzenie konta oraz dostarczenie zaproszenia i dołączenie drugiego konta. Nie udokumentowano pełnej próby odebrania dostępu po ostatnich zmianach ani wszystkich widoków.
 - Właścicielka porównała wybrane metadane, polityki, uprawnienia i definicje funkcji projektu podglądu z lokalną bazą. Wyniki i ograniczenia są w planie i `audyt-bezpieczeństwa/`; nie zastępują pełnego audytu działania API ani ustawień usług.
 - 12.12.2026 lokalnie przeszedł zestaw 17 testów i kontrola typów. Test integracyjny odzyskiwania hasła sprawdził fikcyjne konto, wiadomość, zmianę hasła i ponowne logowanie przez usługi testowe; nie obejmował interfejsu React, czytnika ani usługi zdalnej.
 - Kopię i odtwarzanie sprawdzono częściowo na fikcyjnych danych w odizolowanych kontenerach. Eksport ze zdalnego projektu i pełne odtworzenie, w tym logowanie, pozostają do sprawdzenia; zobacz `docs/kopia-zapasowa-free.md`.
 - 29.11.2026: `npm test` przeszedł 13/13 po ponowieniu z dostępem do localhost. W ograniczonym środowisku trzy testy wcześniej zakończyły się błędem połączenia `EACCES`.
 - Według `docs/plan.md` sprawdzono lokalnie m.in. izolację kont i odebranie dostępu, historię, wybrane przypadki awarii oraz główną ścieżkę na fikcyjnych danych. Zakres i ograniczenia prób opisano w planie; nie są to nowe testy wykonane przy pisaniu README.
-- Otwarte pozostają m.in. pełna ocena dostępności, wybrane próby błędów, logowanie Google, niezawodność poczty i weryfikacja konfiguracji usług przed szerszym udostępnieniem.
+- Otwarte pozostają m.in. pełna ocena dostępności, wybrane próby błędów, niezawodność poczty i weryfikacja konfiguracji usług przed szerszym udostępnieniem.
 - Wcześniejszy audyt statycznie przeanalizował migracje i wybrane fragmenty historii Git. Znaleziono deklaracje RLS w migracjach oraz fikcyjne ciągi testowe; nie sprawdzono efektywnych uprawnień działającej bazy ani całej historii sekretów.
 - Według raportu właścicielki w Chrome, w lokalnym środowisku na fikcyjnych danych, sprawdzono wejście bez logowania, rejestrację, bezpośredni odczyt i zmianę cudzej listy oraz przyznanie i odebranie dostępu. Konto bez uprawnień nie otrzymało danych ani nie zmieniło listy, a po odebraniu dostępu ponowny odczyt nie zwrócił danych. Próby odtwarzały sposób działania finalnej aplikacji w środowisku testowym; nie potwierdzają konfiguracji produkcyjnej.
 - Pierwsza próba otwarcia aplikacji zakończyła się przekroczeniem czasu połączenia; po ponownym uruchomieniu serwera formularz konta pojawił się na stronie głównej i `/lista`. W opisanej osobno próbie użyto nieprawidłowego klucza testowego, więc sama ta próba nie potwierdziła autoryzacji bazy. Nie poprawiano kodu ani uprawnień w ramach audytu. Pełna kontrola funkcji RPC i efektywnych uprawnień pozostaje otwarta.
@@ -55,7 +57,7 @@ npm test
 
 Kontrole nie wymagają usługi zewnętrznej ani danych produkcyjnych. Test uruchomienia łączy się z lokalnym serwerem HTTP i wymaga dostępu do localhost. Dane A, B i C w `test/fixtures/fundament.json` są wyłącznie fikcyjne; nie są kontami logowania.
 
-Integracyjny test konta wymaga uruchomionego lokalnego Supabase, ustawień opisanych poniżej oraz jego lokalnego klucza publicznego. Po ustawieniu zmiennych uruchom `node --test test/integracja-auth.cjs`. Test tworzy fikcyjne konto w lokalnej bazie i pozostawia je tam. Logowanie Google wymaga osobnej konfiguracji testowego dostawcy OAuth; nie zostało sprawdzone w tej sesji.
+Integracyjny test konta wymaga uruchomionego lokalnego Supabase, ustawień opisanych poniżej oraz jego lokalnego klucza publicznego. Po ustawieniu zmiennych uruchom `node --test test/integracja-auth.cjs`. Test tworzy fikcyjne konto w lokalnej bazie i pozostawia je tam. Logowanie Google wymaga osobnej konfiguracji testowego dostawcy OAuth; wynik próby w podglądzie opisano wyżej.
 
 Test list `node --test test/integracja-lista.cjs` wymaga tych samych ustawień oraz zastosowanej lokalnie migracji F02 (`npx supabase migration up --local`). Tworzy fikcyjne konta i listy, które pozostają w lokalnej bazie; nie używaj do niego środowiska produkcyjnego.
 

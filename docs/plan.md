@@ -310,6 +310,7 @@ Faza C całego MVP trwa. Poniżej zestawiono ostatnie zapisane wyniki; nie jest 
 
 ## F01 — częściowo zrealizowano
 
+- 13.12.2026: uaktualniono README o zapisane wyniki prób Google i odzyskiwania hasła. Porównano dokumentację z wpisami F01; nie wykonano nowych testów funkcji ani niezmienników N1–N5.
 - 13.12.2026: po opublikowaniu wyboru konta Google właścicielka zgłosiła test bez błędów. Szczegółowego przebiegu nie przekazano; nie jest to osobny wynik testu zaproszenia po przekierowaniu ani dostępności.
 - 13.12.2026: właścicielka potwierdziła poprawny wynik testu przyjęcia zaproszenia po zalogowaniu przez Google. Szczegółowego przebiegu próby ani testu czytnika ekranu nie przekazano.
 - 12.12.2026: podczas próby Google właścicielka zgłosiła szybki powrót do aplikacji po wybraniu logowania. Doprecyzowała, że „Wyloguj się” pokazuje ekran logowania, a „Usuń konto” wyświetla przycisk potwierdzenia. Szybkie uwierzytelnienie może wynikać z istniejącej sesji Google; osobnego sprawdzenia wymaga oczekiwany wybór konta i tożsamość po ponownym logowaniu. Wynik nie dowodzi błędu usuwania konta ani nie potwierdza pełnej próby Google.
