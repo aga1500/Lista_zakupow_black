@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createClient, type Session } from '@supabase/supabase-js';
 import { Lista } from './lista';
 import { czySesjaOdzyskiwania } from './odzyskiwanie.mjs';
-import { adresPowrotuOAuth, pobierzZaproszenieOAuth, usunZaproszenieOAuth, zachowajZaproszenieOAuth } from './zaproszenie-oauth.mjs';
+import { opcjeGoogle, pobierzZaproszenieOAuth, usunZaproszenieOAuth, zachowajZaproszenieOAuth } from './zaproszenie-oauth.mjs';
 import './style.css';
 
 declare const __SUPABASE_URL__: string;
@@ -167,8 +167,7 @@ function Aplikacja() {
         if (zaproszenie && !zachowajZaproszenieOAuth(pamiecKarty(), zaproszenie)) {
           ustawBlad('Nie można zachować zaproszenia na czas logowania. Zaloguj się adresem e-mail albo otwórz link ponownie po zalogowaniu.'); return;
         }
-        const adresPowrotu = adresPowrotuOAuth(import.meta.env.BASE_URL, window.location.origin);
-        const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: adresPowrotu } });
+        const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: opcjeGoogle(import.meta.env.BASE_URL, window.location.origin) });
         if (error) { usunZaproszenieOAuth(pamiecKarty()); throw error; }
       } else {
         const { error } = await supabase.auth.signOut({ scope: 'local' });

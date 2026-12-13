@@ -2,15 +2,16 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createClient } = require('@supabase/supabase-js');
 
-test('logowanie Google przekazuje pełną ścieżkę podglądu jako powrót', async () => {
-  const { adresPowrotuOAuth } = await import('../app/zaproszenie-oauth.mjs');
-  const adresPowrotu = adresPowrotuOAuth('/projekt-testowy/', 'https://example.test');
+test('logowanie Google przekazuje ścieżkę podglądu i prośbę o wybór konta', async () => {
+  const { opcjeGoogle } = await import('../app/zaproszenie-oauth.mjs');
+  const opcje = opcjeGoogle('/projekt-testowy/', 'https://example.test');
   const klient = createClient('http://127.0.0.1:1', 'sb_publishable_fikcyjny', {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
-  const wynik = await klient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: adresPowrotu, skipBrowserRedirect: true } });
+  const wynik = await klient.auth.signInWithOAuth({ provider: 'google', options: { ...opcje, skipBrowserRedirect: true } });
   assert.equal(wynik.error, null);
   assert.equal(new URL(wynik.data.url).searchParams.get('redirect_to'), 'https://example.test/projekt-testowy/');
+  assert.equal(new URL(wynik.data.url).searchParams.get('prompt'), 'select_account');
 });
 
 test('zaproszenie przetrwa przekierowanie w tej karcie i jest ograniczone czasowo', async () => {

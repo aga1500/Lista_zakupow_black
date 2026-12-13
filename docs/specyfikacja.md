@@ -96,6 +96,7 @@ F00 fundament; F01 konto; F02 lista domyślna; F03 produkty i jednostki; F04 zak
 - DEC-36: „Wyczyść listę” odznacza wszystkie produkty wybrane do zakupu na wspólnej liście i usuwa ich oznaczenia w koszykach uczestników; produkty i kategorie pozostają na liście. Opcja znajduje się obok ustawień listy oraz pod listą, a przed wykonaniem wymaga potwierdzenia (decyzja właścicielki, 12.12.2026).
 - DEC-37: zmiany współdzielonej listy mają pojawiać się u pozostałych uczestników bez ręcznego przeładowywania strony (prośba właścicielki, 12.12.2026).
 - DEC-38: osoba, która nie pamięta hasła, może poprosić o wiadomość umożliwiającą ustawienie nowego hasła. Aplikacja nie ujawnia, czy podany adres ma konto, i potwierdza zmianę dopiero po odpowiedzi usługi (decyzja właścicielki, 12.12.2026).
+- DEC-39: po wybraniu logowania Google aplikacja prosi o wyświetlenie wyboru konta Google; ponowne podanie hasła zależy od sesji i ustawień Google (decyzja właścicielki, 12.12.2026).
 - A1: sztuki dodatnie całkowite; kilogramy dopuszczają ułamki, np. 0,5. A2: kolejność wspólna. A3: historia jest niezmienną kopią przy edycji wczytanej listy. A4: błąd zapisu zachowuje wpisy i nie pokazuje sukcesu. A5: dostęp po zalogowaniu i zaproszeniu. A1–A5 zaakceptowane przez właściciela 15.11.2026.
 
 ## 12. Pytania otwarte i ryzyka
